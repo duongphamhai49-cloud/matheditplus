@@ -3,16 +3,15 @@
 (() => {
     const DEFAULT_WS_URL = 'ws://127.0.0.1:5055/ws';
     const STORAGE_GRADE = 'mep_selected_grade_v1';
-    const STORAGE_PROMPT = 'mep_prompt_template_v1';
+    const STORAGE_PROMPT = 'mep_prompt_template_v2';
     const STORAGE_GEMINI_COUNT = 'mep_gemini_tab_count_v2';
     const THEME_KEY = 'mep_theme_v1';
 
     const DEFAULT_PROMPT_BODY =
-`Biên tập câu hỏi Toán theo đúng 3 bước tuần tự sau (giữ nguyên toàn bộ quy tắc chi tiết của từng skill):
-Chuẩn hóa và Biên tập ( @ocr-question + @math-question-editor ): Trích xuất, rút gọn đề, giải chi tiết và chuẩn hóa theo đúng khuôn mẫu đầu ra.
-Kiểm định ngầm ( @knowledge-checker ): Đối chiếu chéo đáp án, phạm vi kiến thức SGK và lỗi cú pháp. Tự sửa trực tiếp vào bài, không xuất báo cáo kiểm tra ra ngoài.
-Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt ở Bước 2, xuất code TikZ hoàn chỉnh ở cuối bài.
-Đầu ra bắt buộc: Chỉ xuất duy nhất kết quả cuối cùng theo chuẩn của @math-question-editor`;
+`1. @math-question-editor đọc ảnh/đề và biên tập chuẩn quy định.
+2. @knowledge-checker kiểm định ngầm mốc SGK KNTT & KCT, tự sửa trực tiếp vào bài.
+3. @latex-hinh-ve xuất mã TikZ Mục 5 theo đề và lời giải đã chốt.
+Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
 
     let wsUrl = DEFAULT_WS_URL;
     let apiBase = 'http://127.0.0.1:5055';
@@ -97,7 +96,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
     }
 
     function buildDefaultPrompt(grade) {
-        return `Câu hỏi thuộc khối lớp ${grade}\n${DEFAULT_PROMPT_BODY}`;
+        return `Lớp ${grade} - Chạy quy trình 3 bước (không xuất báo cáo kiểm tra):\n${DEFAULT_PROMPT_BODY}`;
     }
 
     function updateGradeButtonsUI(grade) {
@@ -122,10 +121,12 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
         const ta = el('gemini_prompt_input');
         const cur = (ta.value || '').trim();
         if (!cur) ta.value = buildDefaultPrompt(grade);
-        else if (/^Câu hỏi thuộc khối lớp\s+[^\n]*/im.test(cur)) {
-            ta.value = cur.replace(/^Câu hỏi thuộc khối lớp\s+[^\n]*/im, `Câu hỏi thuộc khối lớp ${grade}`);
+        else if (/^Lớp\s+(?:\[x\]|\d+)/im.test(cur)) {
+            ta.value = cur.replace(/^Lớp\s+(?:\[x\]|\d+)/im, `Lớp ${grade}`);
+        } else if (/^Câu hỏi thuộc khối lớp\s+[^\n]*/im.test(cur)) {
+            ta.value = cur.replace(/^Câu hỏi thuộc khối lớp\s+[^\n]*/im, `Lớp ${grade} - Chạy quy trình 3 bước (không xuất báo cáo kiểm tra):`);
         } else {
-            ta.value = `Câu hỏi thuộc khối lớp ${grade}\n${cur}`;
+            ta.value = `Lớp ${grade} - Chạy quy trình 3 bước (không xuất báo cáo kiểm tra):\n${cur}`;
         }
         savePromptToStorage();
     }
