@@ -1,7 +1,7 @@
 (() => {
     'use strict';
 
-    const BRIDGE_VERSION = '20261206_v10';
+    const BRIDGE_VERSION = '20261206_v11';
     if (window.__MEP_LMS_VERSION__ === BRIDGE_VERSION && window.__MEP_LMS_API) return;
     window.__MEP_LMS_BRIDGE__ = true;
     window.__MEP_LMS_VERSION__ = BRIDGE_VERSION;
@@ -47,9 +47,16 @@
         }
         const rect = el.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return false;
-        if (el.closest('.ant-tabs-content-animated')) {
-            const vw = window.innerWidth || document.documentElement.clientWidth || 1920;
-            if (rect.right <= -20 || rect.left >= vw + 100) return false;
+        const tabPane = el.closest('.ant-tabs-tabpane');
+        if (tabPane) {
+            if (tabPane.classList.contains('ant-tabs-tabpane-inactive') || tabPane.getAttribute('aria-hidden') === 'true') {
+                return false;
+            }
+            if (!tabPane.classList.contains('ant-tabs-tabpane-active') && tabPane.closest('.ant-tabs-content-animated')) {
+                const vw = window.innerWidth || document.documentElement.clientWidth || 1920;
+                const paneRect = tabPane.getBoundingClientRect();
+                if (paneRect.right <= -20 || paneRect.left >= vw + 100) return false;
+            }
         }
         return true;
     }
@@ -754,6 +761,21 @@
     function scrollBtnIntoSafeView(el) {
         try { el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' }); } catch (_) {}
         let rect = el.getBoundingClientRect();
+        const vw = window.innerWidth || document.documentElement.clientWidth || 1920;
+        if (rect.left < 20 || rect.right > vw - 20) {
+            let anc = el.parentElement;
+            while (anc && anc !== document.body && anc !== document.documentElement) {
+                if (anc.scrollWidth > anc.clientWidth + 4) {
+                    const ancRect = anc.getBoundingClientRect();
+                    const curCenter = (rect.left + rect.right) / 2;
+                    const targetCenter = ancRect.left + ancRect.width / 2;
+                    anc.scrollLeft += (curCenter - targetCenter);
+                    rect = el.getBoundingClientRect();
+                    if (rect.left >= 20 && rect.right <= vw - 20) break;
+                }
+                anc = anc.parentElement;
+            }
+        }
         if (rect.top < 64) {
             try { window.scrollBy(0, rect.top - 96); } catch (_) {}
             rect = el.getBoundingClientRect();

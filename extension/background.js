@@ -2,7 +2,7 @@
 
 const DEFAULT_WS_URL = 'ws://127.0.0.1:5055/ws';
 const KEEPALIVE_ALARM = 'mep_ws_keepalive';
-const EXPECTED_BRIDGE_VERSION = '20261206_v10';
+const EXPECTED_BRIDGE_VERSION = '20261206_v11';
 const DEFAULT_DISCORD_WEBHOOK_URL = '';
 
 let wsUrl = DEFAULT_WS_URL;
@@ -692,7 +692,7 @@ function stopWsTimers() {
 function scheduleReconnect() {
     if (reconnectTimer) return;
     const wait = reconnectDelayMs;
-    reconnectDelayMs = Math.min(5000, Math.round(reconnectDelayMs * 1.4));
+    reconnectDelayMs = Math.min(15000, Math.round(reconnectDelayMs * 1.5));
     reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
         connectWebSocket();

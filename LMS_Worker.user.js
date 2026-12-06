@@ -266,9 +266,16 @@
         }
         const rect = el.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return false;
-        if (el.closest('.ant-tabs-content-animated')) {
-            const vw = window.innerWidth || document.documentElement.clientWidth || 1920;
-            if (rect.right <= -20 || rect.left >= vw + 100) return false;
+        const tabPane = el.closest('.ant-tabs-tabpane');
+        if (tabPane) {
+            if (tabPane.classList.contains('ant-tabs-tabpane-inactive') || tabPane.getAttribute('aria-hidden') === 'true') {
+                return false;
+            }
+            if (!tabPane.classList.contains('ant-tabs-tabpane-active') && tabPane.closest('.ant-tabs-content-animated')) {
+                const vw = window.innerWidth || document.documentElement.clientWidth || 1920;
+                const paneRect = tabPane.getBoundingClientRect();
+                if (paneRect.right <= -20 || paneRect.left >= vw + 100) return false;
+            }
         }
         return true;
     }
@@ -675,6 +682,8 @@
             }
         }
         if (editBtn1) {
+            try { editBtn1.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' }); } catch (_) {}
+            await sleep(40);
             clickElementThoroughly(editBtn1);
             await sleep(250);
         }

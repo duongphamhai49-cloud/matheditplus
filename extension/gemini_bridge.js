@@ -2,7 +2,7 @@
     'use strict';
 
     // Injected into Gemini tab in MAIN world (100% Trusted-Types Safe: ZERO HTML string sinks)
-    const BRIDGE_VERSION = '20261206_v10';
+    const BRIDGE_VERSION = '20261206_v11';
     if (window.__MEP_GEM_VERSION__ === BRIDGE_VERSION && window.__MEP_GEM_API) return;
     window.__MEP_GEMINI_BRIDGE__ = true;
     window.__MEP_GEM_VERSION__ = BRIDGE_VERSION;
