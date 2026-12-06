@@ -1,0 +1,1930 @@
+(() => {
+    'use strict';
+
+    const BRIDGE_VERSION = '20261204_v8';
+    if (window.__MEP_LMS_VERSION__ === BRIDGE_VERSION && window.__MEP_LMS_API) return;
+    window.__MEP_LMS_BRIDGE__ = true;
+    window.__MEP_LMS_VERSION__ = BRIDGE_VERSION;
+
+    const INDEX_MAPPING = {
+        TRAC_NGHIEM: { debai: 0, goiy: 5, loigiai: 6 },
+        DUNG_SAI: { debai: 0, goiy: 1, loigiai: 2 },
+        DIEN_DAPAN: { debai: 0, goiy: 1, loigiai: 2 }
+    };
+
+    let captureRestoreState = null;
+
+    function sleep(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function nextFrames(count = 2) {
+        return new Promise((resolve) => {
+            const step = (n) => {
+                if (n <= 0) {
+                    resolve();
+                    return;
+                }
+                if (typeof requestAnimationFrame === 'function') {
+                    requestAnimationFrame(() => step(n - 1));
+                } else {
+                    setTimeout(() => step(n - 1), 16);
+                }
+            };
+            step(count);
+        });
+    }
+
+    function isElementVisible(el) {
+        if (!el || !el.isConnected) return false;
+        if (el.offsetWidth <= 0 || el.offsetHeight <= 0) return false;
+        try {
+            const st = window.getComputedStyle(el);
+            if (!st || st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0) return false;
+        } catch (_) {}
+        if (el.closest('.ant-tabs-tabpane-inactive, .d-none, [hidden], [aria-hidden="true"], #lms-note-card, #mep-lms-hud')) {
+            return false;
+        }
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return false;
+        if (el.closest('.ant-tabs-content-animated')) {
+            const vw = window.innerWidth || document.documentElement.clientWidth || 1920;
+            if (rect.right <= -20 || rect.left >= vw + 100) return false;
+        }
+        return true;
+    }
+
+    function simulateClick(element) {
+        if (!element) return;
+        const rect = element.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const baseInit = {
+            bubbles: true,
+            cancelable: true,
+            clientX: x,
+            clientY: y,
+            screenX: x,
+            screenY: y,
+            button: 0,
+            buttons: 1
+        };
+        try {
+            element.dispatchEvent(new PointerEvent('pointerdown', { ...baseInit, pointerId: 1, pointerType: 'mouse' }));
+        } catch (_) {}
+        element.dispatchEvent(new MouseEvent('mousedown', { ...baseInit, detail: 1 }));
+        try {
+            element.dispatchEvent(new PointerEvent('pointerup', { ...baseInit, pointerId: 1, pointerType: 'mouse' }));
+        } catch (_) {}
+        element.dispatchEvent(new MouseEvent('mouseup', { ...baseInit, detail: 1 }));
+        element.dispatchEvent(new MouseEvent('click', { ...baseInit, detail: 1 }));
+    }
+
+    function simulateDoubleClick(element) {
+        if (!element) return;
+        const rect = element.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const baseInit = {
+            bubbles: true,
+            cancelable: true,
+            clientX: x,
+            clientY: y,
+            screenX: x,
+            screenY: y,
+            button: 0,
+            buttons: 1
+        };
+        for (const detail of [1, 2]) {
+            try {
+                element.dispatchEvent(new PointerEvent('pointerdown', { ...baseInit, pointerId: 1, pointerType: 'mouse' }));
+            } catch (_) {}
+            element.dispatchEvent(new MouseEvent('mousedown', { ...baseInit, detail }));
+            try {
+                element.dispatchEvent(new PointerEvent('pointerup', { ...baseInit, pointerId: 1, pointerType: 'mouse' }));
+            } catch (_) {}
+            element.dispatchEvent(new MouseEvent('mouseup', { ...baseInit, detail }));
+            element.dispatchEvent(new MouseEvent(detail === 1 ? 'click' : 'dblclick', { ...baseInit, detail }));
+        }
+    }
+
+    function clickElementThoroughly(el) {
+        if (!el) return;
+        const linkEl = el.matches('a') ? el : (el.querySelector('a') || el.closest('a'));
+        const svgEl = el.querySelector('svg') || (el.matches('svg') ? el : null);
+        const mouseEvents = ['mouseenter', 'mouseover', 'mousedown', 'pointerdown', 'mouseup', 'pointerup', 'click'];
+        for (const evt of mouseEvents) {
+            try {
+                el.dispatchEvent(new MouseEvent(evt, { bubbles: true, cancelable: true, buttons: 1 }));
+            } catch (_) {}
+        }
+        if (linkEl && linkEl !== el) {
+            for (const evt of mouseEvents) {
+                try {
+                    linkEl.dispatchEvent(new MouseEvent(evt, { bubbles: true, cancelable: true, buttons: 1 }));
+                } catch (_) {}
+            }
+        }
+        if (svgEl && svgEl !== el) {
+            for (const evt of mouseEvents) {
+                try {
+                    svgEl.dispatchEvent(new MouseEvent(evt, { bubbles: true, cancelable: true, buttons: 1 }));
+                } catch (_) {}
+            }
+        }
+        try { if (linkEl) linkEl.click(); } catch (_) {}
+        try { el.click(); } catch (_) {}
+    }
+
+    function setSearchReactInputValue(element, value) {
+        if (!element) return;
+        const lastValue = element.value || '';
+        try {
+            const wrap = element.closest('.ant-input-affix-wrapper');
+            const clearBtn = wrap ? wrap.querySelector('.ant-input-clear-icon') : null;
+            if (lastValue && clearBtn && isElementVisible(clearBtn)) {
+                clearBtn.click();
+            }
+        } catch (_) {}
+
+        try { element.focus(); } catch (_) {}
+        try { element.click(); } catch (_) {}
+
+        try {
+            if (typeof element.select === 'function') element.select();
+            document.execCommand('insertText', false, value);
+        } catch (_) {}
+
+        const proto = element.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+        const nativeSetter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+        if (nativeSetter) {
+            try { nativeSetter.call(element, value); } catch (_) { element.value = value; }
+        } else {
+            element.value = value;
+        }
+        element.setAttribute('value', value);
+
+        // In MAIN world, reset React _valueTracker so React recognizes change even when re-searching same text
+        try {
+            const tracker = element._valueTracker;
+            if (tracker) tracker.setValue(lastValue === value ? lastValue + '\u200B' : lastValue);
+        } catch (_) {}
+
+        try {
+            element.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: value }));
+        } catch (_) {
+            element.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        element.dispatchEvent(new Event('change', { bubbles: true }));
+
+        // Direct React onChange/onBlur hook fallback if accessible on fiber props
+        try {
+            const propsKey = Object.keys(element).find((k) => k.startsWith('__reactProps$') || k.startsWith('__reactEventHandlers$'));
+            const rProps = propsKey ? element[propsKey] : null;
+            if (rProps && typeof rProps.onChange === 'function') {
+                rProps.onChange({ target: element, currentTarget: element, type: 'change', bubbles: true });
+            }
+        } catch (_) {}
+
+        element.dispatchEvent(new Event('blur', { bubbles: true }));
+    }
+
+    function setReactValue(element, value) {
+        setSearchReactInputValue(element, value);
+    }
+
+    async function closeAnyOpenEditModal() {
+        for (let attempt = 0; attempt < 4; attempt++) {
+            const modals = getVisibleModalBodies();
+            const topBody = modals.length > 0
+                ? modals[modals.length - 1]
+                : Array.from(document.querySelectorAll('.ant-modal-wrap, .ant-modal')).find((m) => {
+                    return isElementVisible(m) && !!m.querySelector('.wrapper-quill, .ql-editor, .grid-editor, form');
+                });
+            if (!topBody) return;
+            if (!topBody.querySelector('.wrapper-quill, .ql-editor, .grid-editor, form, a[title*="Chỉnh sửa" i], [title*="Chỉnh sửa câu hỏi" i]')) {
+                return;
+            }
+            const scope = topBody.closest('.ant-modal-content, .ant-modal-wrap, .ant-modal, [role="dialog"]') || topBody;
+            const closeX = scope.querySelector('button.close-button, button[aria-label="Close"], .ant-modal-close');
+            const cancelBtn = Array.from(scope.querySelectorAll('button')).find((b) => {
+                if (!isElementVisible(b)) return false;
+                const t = (b.textContent || '').trim().toLowerCase();
+                return t === 'hủy' || t === 'đóng' || t === 'cancel' || t === 'close';
+            });
+            const btn = (closeX && isElementVisible(closeX)) ? closeX : cancelBtn;
+            if (!btn) return;
+            btn.click();
+            const closeDeadline = Date.now() + 220;
+            while (Date.now() < closeDeadline) {
+                if (!isElementVisible(topBody)) break;
+                await sleep(30);
+            }
+        }
+    }
+
+    function findSearchInput() {
+        const exactInputSelector = 'div.ant-col.ant-form-item-control-wrapper:nth-of-type(2) > div.ant-form-item-control > span.ant-form-item-children > input.ant-input';
+        const exactEl = document.querySelector(exactInputSelector);
+        if (exactEl && isElementVisible(exactEl)) {
+            return { el: exactEl, reason: 'exactSelector' };
+        }
+
+        const allInputs = Array.from(document.querySelectorAll('div.schema-form input.ant-input, .question-bank-search input, input.ant-input, input[type="text"], input[type="search"], input:not([type])'))
+            .filter((el) => isElementVisible(el) && !el.disabled && !el.classList.contains('ant-input-disabled') && !el.closest('table, .ant-modal, .question-panel') && !el.classList.contains('ant-select-search__field'));
+
+        let best = null;
+        let bestScore = -1;
+        for (const el of allInputs) {
+            let score = 0;
+            const ph = (el.placeholder || '').toLowerCase();
+            const itemWrap = el.closest('.ant-form-item, .form-group, .col-md-3, .col-md-4, .question-bank-search__config');
+            const labelTxt = itemWrap ? (itemWrap.textContent || '').toLowerCase() : '';
+            if (ph.includes('mã') || ph.includes('id câu hỏi') || ph.includes('nhập mã')) score += 40;
+            else if (ph.includes('tìm') || ph.includes('nhập') || ph.includes('search') || ph.includes('id')) score += 25;
+            if (labelTxt.includes('nhập nội dung muốn tìm kiếm') || labelTxt.includes('tìm kiếm')) score += 35;
+            if (labelTxt.includes('mã câu hỏi') || labelTxt.includes('id câu hỏi') || labelTxt.includes('id')) score += 20;
+            if (el.closest('.question-bank-search, .schema-form, .content-manager-container')) score += 10;
+            if (el.offsetWidth >= 180) score += 8;
+            if (score > bestScore) {
+                bestScore = score;
+                best = el;
+            }
+        }
+        if (best) return { el: best, reason: `scored(${bestScore}, ph="${best.placeholder || ''}")` };
+        if (exactEl) return { el: exactEl, reason: 'exactSelectorUnchecked' };
+        return { el: null, reason: 'none' };
+    }
+
+    function findSearchButton(searchInput) {
+        const exactBtn = document.querySelector('div.form-button-groups:nth-of-type(2) > div.ui-form-control.m-t-15 > div > button.btn-primary.btn');
+        if (exactBtn && isElementVisible(exactBtn)) return { el: exactBtn, reason: 'exactBtn' };
+
+        const bankSubmitBtn = document.querySelector('.question-bank-search__submit button.btn-primary, .question-bank-search__submit button.ant-btn-primary, .question-bank-search__submit button');
+        if (bankSubmitBtn && isElementVisible(bankSubmitBtn)) return { el: bankSubmitBtn, reason: 'question-bank-search__submit' };
+
+        const scope = searchInput ? (searchInput.closest('.ant-tabs-tabpane, form, .ant-form, .content-manager-container, main') || document) : document;
+        const scopedBtns = Array.from(scope.querySelectorAll('button')).filter(isElementVisible);
+        const byText = scopedBtns.find((btn) => {
+            const txt = (btn.textContent || '').trim().toLowerCase();
+            return txt.includes('tìm kiếm') || txt.includes('tìm') || txt.includes('search');
+        });
+        if (byText) return { el: byText, reason: `scopedBtn("${byText.textContent.trim()}")` };
+
+        const globalBtns = Array.from(document.querySelectorAll('button')).filter(isElementVisible);
+        const gBtn = globalBtns.find((btn) => {
+            const txt = (btn.textContent || '').trim().toLowerCase();
+            return txt.includes('tìm kiếm') || txt.includes('search');
+        }) || exactBtn;
+        return { el: gBtn || null, reason: gBtn ? 'globalBtn' : 'enterKeyFallback' };
+    }
+
+    function getSearchResultSignature(questionId) {
+        const rows = Array.from(document.querySelectorAll('tr.ant-table-row, table.tw-table tbody tr, table.tw-table tr:not(:first-child)')).filter(isElementVisible);
+        const panels = Array.from(document.querySelectorAll('div.question-panel, div[id^="question-wrapper-id-"]')).filter(isElementVisible);
+        const links = Array.from(document.querySelectorAll('a[href*="questionId"]')).filter(isElementVisible);
+        const hasIdMatch = !!(questionId && (
+            document.getElementById(`question-wrapper-id-${questionId}`) ||
+            document.getElementById(`question-header-${questionId}`) ||
+            links.some((a) => (a.getAttribute('href') || '').includes(questionId)) ||
+            panels.some((p) => (p.id || '').includes(questionId) || (p.textContent || '').includes(questionId)) ||
+            rows.some((r) => (r.textContent || '').includes(questionId))
+        ));
+        const sig = rows.map((r) => (r.textContent || '').slice(0, 60)).join('|') + '##' + panels.map((p) => p.id || (p.textContent || '').slice(0, 40)).join('|');
+        const hasAnyRow = rows.length > 0 || panels.length > 0 || links.length > 0;
+        const emptyVisible = Array.from(document.querySelectorAll('.ant-empty, .ant-table-placeholder')).some(isElementVisible);
+        return { sig, hasAnyRow, hasIdMatch, emptyVisible, rowCount: rows.length, panelCount: panels.length };
+    }
+
+    async function searchQuestion(questionId) {
+        await closeAnyOpenEditModal();
+
+        const inpFound = findSearchInput();
+        const searchInput = inpFound.el;
+        if (!searchInput) {
+            throw new Error(`Không tìm thấy ô nhập ID trên LMS (URL: ${location.pathname} — hãy mở tab Ngân hàng câu hỏi)!`);
+        }
+
+        setSearchReactInputValue(searchInput, String(questionId));
+        await sleep(90);
+
+        const btnFound = findSearchButton(searchInput);
+        const searchBtn = btnFound.el;
+        const beforeState = getSearchResultSignature(questionId);
+
+        if (searchBtn) {
+            searchBtn.click();
+        } else {
+            for (const evType of ['keydown', 'keypress', 'keyup']) {
+                searchInput.dispatchEvent(new KeyboardEvent(evType, { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
+            }
+        }
+
+        let sawBusy = false;
+        const busyDeadline = Date.now() + 1200;
+        while (Date.now() < busyDeadline) {
+            const busy = (searchBtn && (searchBtn.disabled || searchBtn.classList.contains('ant-btn-loading') || searchBtn.classList.contains('is-loading'))) ||
+                !!Array.from(document.querySelectorAll('.ant-table-spin-holder, .ant-spin-spinning, .ant-table-loading')).some(isElementVisible);
+            if (busy) {
+                sawBusy = true;
+                break;
+            }
+            const probe = getSearchResultSignature(questionId);
+            if (probe.hasIdMatch || (probe.sig && probe.sig !== beforeState.sig)) break;
+            await sleep(80);
+        }
+
+        let searchFinished = false;
+        const waitStart = Date.now();
+        const waitDeadline = waitStart + 20000;
+        while (Date.now() < waitDeadline) {
+            const curBtn = findSearchButton(searchInput).el || searchBtn;
+            const disabled = curBtn ? (curBtn.disabled || curBtn.getAttribute('disabled') !== null || curBtn.classList.contains('ant-btn-loading') || curBtn.classList.contains('disabled') || curBtn.classList.contains('is-loading')) : false;
+            const spinning = Array.from(document.querySelectorAll('.ant-table-spin-holder, .ant-spin-spinning, .ant-spin, .ant-table-loading')).some(isElementVisible);
+            if (!disabled && !spinning) {
+                const curState = getSearchResultSignature(questionId);
+                if (curState.emptyVisible && !curState.hasAnyRow && (sawBusy || (Date.now() - waitStart) > 900)) {
+                    throw new Error(`LMS không có dữ liệu cho ID ${questionId}.`);
+                }
+                const updatedEnough = curState.hasIdMatch || sawBusy || (curState.sig !== beforeState.sig) || (Date.now() - waitStart >= 700);
+                if (curState.hasAnyRow && updatedEnough) {
+                    searchFinished = true;
+                    break;
+                }
+            }
+            await sleep(100);
+        }
+        if (!searchFinished) {
+            throw new Error(`Tìm kiếm ID ${questionId} bị timeout hoặc không có dòng kết quả.`);
+        }
+
+        const panelDeadline = Date.now() + 2000;
+        while (Date.now() < panelDeadline) {
+            const p = document.getElementById(`question-wrapper-id-${questionId}`) ||
+                Array.from(document.querySelectorAll('div.question-panel, div[id^="question-wrapper-id-"], div.question-panel__content')).find(isElementVisible);
+            if (p && p.offsetHeight > 30) break;
+            await sleep(100);
+        }
+        await sleep(120);
+        return { ok: true, inputReason: inpFound.reason, btnReason: btnFound.reason };
+    }
+
+    function pickCaptureTarget(questionId = '') {
+        if (questionId) {
+            const exactWrapper = document.getElementById(`question-wrapper-id-${questionId}`);
+            if (exactWrapper && isElementVisible(exactWrapper)) {
+                return { el: exactWrapper, source: `#question-wrapper-id-${questionId}` };
+            }
+        }
+        const selectors = [
+            'div.question-panel',
+            'div[id^="question-wrapper-id-"]',
+            'div.question-panel__content'
+        ];
+        for (const sel of selectors) {
+            const el = Array.from(document.querySelectorAll(sel)).find(isElementVisible);
+            if (el) return { el, source: sel };
+        }
+        const detailAreas = Array.from(document.querySelectorAll('.ant-modal-body, .ant-modal, .modal_dialog_ant, div.question.mb-3, div.question.p-4, div.question, .whitebox'));
+        const detail = detailAreas.find((el) => isElementVisible(el) && el.querySelector('div.rounded.px-3.py-2, .flex.flex-wrap.items-center, .ql-editor, img, .katex, .MathJax'));
+        if (detail) return { el: detail, source: 'detail-area' };
+        const row = Array.from(document.querySelectorAll('tr.ant-table-row, .tw-table tbody tr, .tw-table tr:not(:first-child)')).find(isElementVisible);
+        if (row) return { el: row, source: 'table-row' };
+        const ql = Array.from(document.querySelectorAll('.ql-editor, .wrapper-quill')).find(isElementVisible);
+        if (ql) return { el: ql, source: '.ql-editor' };
+        const mainEl = Array.from(document.querySelectorAll('main, .main-content, #content, [role="main"]')).find(isElementVisible);
+        if (mainEl) return { el: mainEl, source: 'main' };
+        return { el: document.body, source: 'document.body' };
+    }
+
+    function findScrollContainer(el) {
+        let cur = el ? el.parentElement : null;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+            try {
+                const st = window.getComputedStyle(cur);
+                const ov = st.overflowY;
+                if ((ov === 'auto' || ov === 'scroll' || ov === 'overlay') && cur.scrollHeight > cur.clientHeight + 4) {
+                    return cur;
+                }
+            } catch (_) {}
+            cur = cur.parentElement;
+        }
+        return document.scrollingElement || document.documentElement || document.body;
+    }
+
+    async function scrollTargetOffsetToTop(target, sc, offsetY) {
+        let scTop = 0;
+        if (sc && sc !== document.scrollingElement && sc !== document.documentElement && sc !== document.body) {
+            try { scTop = Math.max(0, sc.getBoundingClientRect().top); } catch (_) {}
+        }
+        const padTop = scTop + 12;
+        const rBefore = target.getBoundingClientRect();
+        const delta = (rBefore.top + offsetY) - padTop;
+        if (Math.abs(delta) > 1) {
+            if (sc && sc !== document.scrollingElement && sc !== document.documentElement && sc !== document.body) {
+                const prev = sc.scrollTop;
+                sc.scrollTop += delta;
+                const moved = sc.scrollTop - prev;
+                const leftover = delta - moved;
+                if (Math.abs(leftover) > 1) {
+                    window.scrollBy(0, leftover);
+                }
+            } else {
+                window.scrollBy(0, delta);
+            }
+        }
+        await nextFrames(2);
+        await sleep(55);
+    }
+
+    function hideOneOverlayElement(el) {
+        if (!el || !captureRestoreState || captureRestoreState.hiddenSet.has(el)) return;
+        captureRestoreState.hiddenSet.add(el);
+        captureRestoreState.hiddenEls.push({
+            el,
+            vis: el.style.getPropertyValue('visibility'),
+            pri: el.style.getPropertyPriority('visibility'),
+            pe: el.style.getPropertyValue('pointer-events'),
+            pePri: el.style.getPropertyPriority('pointer-events')
+        });
+        el.style.setProperty('visibility', 'hidden', 'important');
+        el.style.setProperty('pointer-events', 'none', 'important');
+    }
+
+    function hideObstructingOverlays(target) {
+        if (!target || !captureRestoreState) return;
+        // 1. Floating user widgets + known LMS sticky/fixed header containers
+        const knownSelectors = '#lms-note-card, #mep-lms-hud, header, nav, .ui-header-admin, .ant-layout-header, .ant-affix';
+        for (const el of document.querySelectorAll(knownSelectors)) {
+            if (el === target || target.contains(el) || el.contains(target)) continue;
+            hideOneOverlayElement(el);
+        }
+        // 2. Any position:fixed or position:sticky element overlapping viewport outside target/ancestors
+        for (const el of document.querySelectorAll('*')) {
+            if (el === document.body || el === document.documentElement || el === target) continue;
+            if (target.contains(el) || el.contains(target)) continue;
+            try {
+                const st = window.getComputedStyle(el);
+                if (!st || st.display === 'none' || st.visibility === 'hidden') continue;
+                if (st.position === 'fixed' || st.position === 'sticky') {
+                    const er = el.getBoundingClientRect();
+                    if (er.width > 0 && er.height > 0) {
+                        hideOneOverlayElement(el);
+                    }
+                }
+            } catch (_) {}
+        }
+        // 3. Pixel-level paint-order check via elementsFromPoint across visible slice of target
+        if (typeof document.elementsFromPoint === 'function') {
+            const tr = target.getBoundingClientRect();
+            const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+            const vh = window.innerHeight || document.documentElement.clientHeight || 720;
+            const cx = Math.max(4, Math.min(vw - 4, tr.left + tr.width * 0.5));
+            const leftX = Math.max(4, Math.min(vw - 4, tr.left + 12));
+            const ys = [4, 24, 48, 72, tr.top + 6, tr.top + 32, tr.top + tr.height * 0.5]
+                .map((y) => Math.round(Math.max(2, Math.min(vh - 2, y))));
+            for (let pass = 0; pass < 3; pass++) {
+                let hidAny = false;
+                for (const y of ys) {
+                    for (const x of [cx, leftX]) {
+                        const stack = document.elementsFromPoint(x, y) || [];
+                        for (const topEl of stack) {
+                            if (!topEl || topEl === target || topEl === document.body || topEl === document.documentElement) break;
+                            if (target.contains(topEl) || topEl.contains(target)) break;
+                            if (!captureRestoreState.hiddenSet.has(topEl)) {
+                                hideOneOverlayElement(topEl);
+                                hidAny = true;
+                            }
+                        }
+                    }
+                }
+                if (!hidAny) break;
+            }
+        }
+    }
+
+    function measureCaptureSlice(target, sc, source) {
+        const r = target.getBoundingClientRect();
+        const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+        const vh = window.innerHeight || document.documentElement.clientHeight || 720;
+        const dpr = window.devicePixelRatio || 1;
+
+        let scLeft = 0;
+        let scTop = 0;
+        let scRight = vw;
+        let scBot = vh;
+        if (sc && sc !== document.scrollingElement && sc !== document.documentElement && sc !== document.body) {
+            const sr = sc.getBoundingClientRect();
+            scLeft = Math.max(0, sr.left);
+            scTop = Math.max(0, sr.top);
+            scRight = Math.min(vw, sr.right);
+            scBot = Math.min(vh, sr.bottom);
+        }
+
+        const clipLeft = Math.max(0, scLeft, r.left);
+        const clipRight = Math.min(vw, scRight, r.right);
+        const clipTop = Math.max(0, scTop, r.top);
+        const clipBottom = Math.min(vh, scBot, r.bottom);
+
+        return {
+            ok: true,
+            source,
+            dpr,
+            viewportWidth: vw,
+            viewportHeight: vh,
+            targetWidth: Math.max(1, Math.round(r.width)),
+            targetHeight: Math.max(1, Math.round(r.height)),
+            clip: {
+                left: clipLeft,
+                top: clipTop,
+                width: Math.max(0, clipRight - clipLeft),
+                height: Math.max(0, clipBottom - clipTop)
+            },
+            destX: Math.max(0, Math.round(clipLeft - r.left)),
+            destY: Math.max(0, Math.round(clipTop - r.top)),
+            coveredBottomY: Math.max(0, clipBottom - r.top)
+        };
+    }
+
+    async function prepareCapture(questionId = '') {
+        finishCapture();
+        const picked = pickCaptureTarget(questionId);
+        const target = picked.el;
+        const sc = findScrollContainer(target);
+
+        const restore = {
+            winScrollX: window.scrollX,
+            winScrollY: window.scrollY,
+            sc: sc,
+            scScrollTop: sc ? sc.scrollTop : 0,
+            hiddenEls: [],
+            hiddenSet: new Set()
+        };
+
+        try {
+            const imgs = Array.from(target.querySelectorAll('img')).filter((im) => !im.complete);
+            imgs.forEach((im) => { try { im.loading = 'eager'; } catch (_) {} });
+            if (imgs.length > 0) {
+                await Promise.race([
+                    Promise.all(imgs.map((im) => new Promise((res) => {
+                        im.addEventListener('load', res, { once: true });
+                        im.addEventListener('error', res, { once: true });
+                    }))),
+                    sleep(2500)
+                ]);
+            }
+        } catch (_) {}
+
+        captureRestoreState = { ...restore, target, source: picked.source };
+
+        hideObstructingOverlays(target);
+        await scrollTargetOffsetToTop(target, sc, 0);
+        hideObstructingOverlays(target);
+        await nextFrames(2);
+        return measureCaptureSlice(target, sc, picked.source);
+    }
+
+    async function scrollCaptureSlice(offsetY) {
+        if (!captureRestoreState || !captureRestoreState.target || !captureRestoreState.target.isConnected) {
+            throw new Error('Capture target bị mất khỏi DOM khi đang cuộn.');
+        }
+        const { target, sc, source } = captureRestoreState;
+        await scrollTargetOffsetToTop(target, sc, Number(offsetY) || 0);
+        hideObstructingOverlays(target);
+        await nextFrames(2);
+        return measureCaptureSlice(target, sc, source);
+    }
+
+    function finishCapture() {
+        const st = captureRestoreState;
+        captureRestoreState = null;
+        if (!st) return { ok: true };
+        for (const h of st.hiddenEls || []) {
+            try {
+                if (h.vis) h.el.style.setProperty('visibility', h.vis, h.pri || '');
+                else h.el.style.removeProperty('visibility');
+                if (h.pe) h.el.style.setProperty('pointer-events', h.pe, h.pePri || '');
+                else h.el.style.removeProperty('pointer-events');
+            } catch (_) {}
+        }
+        try {
+            if (st.sc && st.sc !== document.scrollingElement && st.sc !== document.documentElement && st.sc !== document.body) {
+                st.sc.scrollTop = st.scScrollTop;
+            }
+            window.scrollTo(st.winScrollX, st.winScrollY);
+        } catch (_) {}
+        return { ok: true };
+    }
+
+    // ==========================================
+    // EDIT / AUTOFILL V2 + TIKZ IMAGE + SAVE VERIFY
+    // ==========================================
+    const PENCIL2_PRIORITY_SELECTORS = [
+        'a[title="Chỉnh sửa câu hỏi"]',
+        'a[title*="Chỉnh sửa câu hỏi" i]',
+        'span[title*="Chỉnh sửa câu hỏi" i]',
+        '[title="Chỉnh sửa câu hỏi"]',
+        '.text-muted-700 a[href*="questionId"]',
+        '.question-header-toolbar a[title*="Chỉnh sửa" i]',
+        '.question-header-toolbar span[title*="Chỉnh sửa" i]',
+        '.question-header-toolbar [title*="Chỉnh sửa" i]',
+        '.question-header-toolbar a[href*="questionId"]',
+        '.question-header-toolbar a[title*="sửa" i]',
+        '.question-header-toolbar a'
+    ];
+
+    function getVisibleModalBodies() {
+        const bodies = Array.from(document.querySelectorAll('.ant-modal-body, .ant-drawer-body, [role="dialog"] .ant-modal-body, div[role="dialog"]:not(.ant-modal-wrap)'));
+        const seen = new Set();
+        const out = [];
+        for (const el of bodies) {
+            if (!el || seen.has(el)) continue;
+            seen.add(el);
+            const wrap = el.closest('.ant-modal-wrap');
+            if (wrap && window.getComputedStyle(wrap).display === 'none') continue;
+            if (!isElementVisible(el)) continue;
+            out.push(el);
+        }
+        return out;
+    }
+
+    function getActiveEditContainer() {
+        const modals = getVisibleModalBodies();
+        if (modals.length > 0) return modals[modals.length - 1];
+        return document;
+    }
+
+    function isPencil1UpdateTitle(el) {
+        if (!el) return false;
+        const t = (el.getAttribute('title') || el.title || '').trim().toLowerCase();
+        return t === 'cập nhật câu hỏi' || t.includes('cập nhật câu hỏi');
+    }
+
+    function findPencil2InScope(scopeRoot = document, skipEl = null) {
+        const root = scopeRoot || document;
+        for (const sel of PENCIL2_PRIORITY_SELECTORS) {
+            for (const el of root.querySelectorAll(sel)) {
+                if (el === skipEl || (skipEl && skipEl.contains(el)) || !isElementVisible(el)) continue;
+                const target = el.matches('a, button, span[title], span.cursor-pointer, [role="button"]')
+                    ? el
+                    : (el.closest('a, button, span[title], span.cursor-pointer, [role="button"]') || el);
+                if (target !== skipEl && !isPencil1UpdateTitle(el) && !isPencil1UpdateTitle(target)) return target;
+            }
+        }
+        return null;
+    }
+
+    function isEditFormOpen() {
+        const modals = getVisibleModalBodies();
+        const activeScope = modals.length > 0 ? modals[modals.length - 1] : document;
+
+        // Stage 1 ("Restricted View" modal) shows Pencil 2 (<a title="Chỉnh sửa câu hỏi">):
+        // do NOT treat Stage 1 as true Stage 2 Edit mode while Pencil 2 is visible inside that scope!
+        if (modals.length > 0 && findPencil2InScope(activeScope, null)) {
+            return false;
+        }
+        if (modals.length === 0 && findPencil2InScope(document, null)) {
+            return false;
+        }
+
+        const directQuills = activeScope.querySelectorAll('.wrapper-quill, .ql-editor, .ql-container, .ProseMirror');
+        if (Array.from(directQuills).some((el) => isElementVisible(el) || !!el.closest('.wrapper-quill'))) {
+            return true;
+        }
+
+        if (modals.length > 0) {
+            const m = activeScope;
+            if (m.querySelector('form div.form-button-groups button, .hints, .solutions, .text-input-wrapper, .grid-editor, div.reactgrid')) {
+                return true;
+            }
+            if (m.querySelector('form, button, input:not([type="hidden"]), textarea')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function hasLoadingSpinner() {
+        const spins = document.querySelectorAll('.ant-spin-spinning, .ant-modal-wrap .ant-spin-spinning, .ant-drawer .ant-spin-spinning, [role="dialog"] .ant-spin-spinning, [aria-busy="true"]');
+        return Array.from(spins).some(isElementVisible);
+    }
+
+    function hasEditModalOrSpinner() {
+        if (hasLoadingSpinner()) return true;
+        const wraps = document.querySelectorAll('.ant-modal-content, .ant-drawer-content, [role="dialog"]');
+        return Array.from(wraps).some(isElementVisible);
+    }
+
+    function scrollBtnIntoSafeView(el) {
+        try { el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' }); } catch (_) {}
+        let rect = el.getBoundingClientRect();
+        if (rect.top < 64) {
+            try { window.scrollBy(0, rect.top - 96); } catch (_) {}
+            rect = el.getBoundingClientRect();
+        }
+        return {
+            x: Math.round(rect.left + Math.max(2, rect.width) / 2),
+            y: Math.round(rect.top + Math.max(2, rect.height) / 2),
+            rect
+        };
+    }
+
+    function recordEditTrace(step, extra = {}) {
+        if (!Array.isArray(window.__MEP_EDIT_TRACE)) window.__MEP_EDIT_TRACE = [];
+        window.__MEP_EDIT_TRACE.push({
+            t: new Date().toLocaleTimeString(),
+            step,
+            url: location.href,
+            ...extra
+        });
+        if (window.__MEP_EDIT_TRACE.length > 35) window.__MEP_EDIT_TRACE.shift();
+    }
+
+    function tryReactFiberOnClick(el) {
+        const targets = [el, el && el.querySelector('svg, i, a'), el && el.parentElement].filter(Boolean);
+        for (const node of targets) {
+            try {
+                const propsKey = Object.keys(node).find((k) => k.startsWith('__reactProps$') || k.startsWith('__reactEventHandlers$'));
+                const props = propsKey ? node[propsKey] : null;
+                if (props && typeof props.onClick === 'function') {
+                    const pos = scrollBtnIntoSafeView(node);
+                    props.onClick({
+                        type: 'click',
+                        target: node,
+                        currentTarget: node,
+                        clientX: pos.x,
+                        clientY: pos.y,
+                        button: 0,
+                        buttons: 1,
+                        preventDefault: () => {},
+                        stopPropagation: () => {},
+                        nativeEvent: new MouseEvent('click', { bubbles: true, cancelable: true, clientX: pos.x, clientY: pos.y })
+                    });
+                    recordEditTrace('react_props_onClick_invoked', { tag: node.tagName, key: propsKey });
+                    return true;
+                }
+            } catch (e) {
+                recordEditTrace('react_props_onClick_err', { err: String(e && e.message || e) });
+            }
+        }
+        return false;
+    }
+
+    function findEditCandidates(questionId = '', excludeEl = null) {
+        let rowScope = null;
+        if (questionId) {
+            const panel = document.getElementById(`question-wrapper-id-${questionId}`);
+            if (panel) rowScope = panel.closest('tr.tw-table-row, tr.ant-table-row, tr');
+            if (!rowScope) {
+                rowScope = Array.from(document.querySelectorAll('table.tw-table tbody tr, tr.tw-table-row, tr.ant-table-row'))
+                    .find((tr) => isElementVisible(tr) && (tr.textContent || '').includes(questionId)) || null;
+            }
+        }
+        const searchRoots = rowScope ? [rowScope, document] : [document];
+
+        let editBtn1 = null;
+        let matchedSel1 = '';
+        const selectors1 = [
+            'table.tw-table tbody tr span[title="Cập nhật câu hỏi"]',
+            'table.tw-table tbody tr span.cursor-pointer[title*="Cập nhật" i]',
+            'table.tw-table tbody tr span.cursor-pointer[title*="sửa" i]',
+            'table.tw-table tbody tr [title*="Cập nhật câu hỏi" i]',
+            'table.tw-table tbody tr [title*="Chỉnh sửa" i]',
+            '[title="Cập nhật câu hỏi"]',
+            'table.tw-table tbody tr a[href*="questionId"]',
+            'table.tw-table tbody tr a[title*="sửa" i]',
+            'table.tw-table tbody tr a[title*="cập nhật" i]',
+            'table.tw-table tbody tr svg.lucide-square-pen',
+            'table.tw-table tbody tr svg.lucide-pen-box',
+            'table.tw-table tbody tr svg.lucide-edit',
+            'table.tw-table tbody tr svg.lucide-pen-square',
+            'table.tw-table tbody tr .anticon-edit',
+            'table.tw-table tbody tr i[aria-label*="edit"]',
+            'table.tw-table tbody tr a',
+            'table.tw-table tbody tr button',
+            '.tw-table tbody tr [title*="Cập nhật" i]',
+            '.tw-table tbody tr a[href*="questionId"]',
+            '.tw-table tbody tr a',
+            'table tbody tr a[href*="questionId"]',
+            'table.tw-table tr:not(:first-child) [title*="Cập nhật" i]',
+            'table.tw-table tr:not(:first-child) a[href*="questionId"]',
+            'table.tw-table tr:not(:first-child) svg.lucide-square-pen',
+            'table.tw-table tr:not(:first-child) a',
+            'table.tw-table tr:not(:first-child) button',
+            'tr.ant-table-row i[aria-label="icon: edit"]',
+            'tr.ant-table-row a',
+            'tr.ant-table-row button'
+        ];
+        for (const root of searchRoots) {
+            for (const sel of selectors1) {
+                for (const el of root.querySelectorAll(sel)) {
+                    if (!isElementVisible(el) || el.closest('.question-panel__content')) continue;
+                    editBtn1 = el.matches('a, button, span[title], span.cursor-pointer, [role="button"]')
+                        ? el
+                        : (el.closest('a, button, span[title], span.cursor-pointer, [role="button"]') || el);
+                    matchedSel1 = sel;
+                    break;
+                }
+                if (editBtn1) break;
+            }
+            if (editBtn1) break;
+        }
+
+        if (!editBtn1) {
+            const firstRow = rowScope || Array.from(document.querySelectorAll('table.tw-table tbody tr, table.tw-table tr:not(:first-child), tr.ant-table-row')).find(isElementVisible);
+            if (firstRow) {
+                const clickables = firstRow.querySelectorAll('span.cursor-pointer, a, button, [role="button"], svg, i');
+                for (const el of clickables) {
+                    if (!isElementVisible(el) || el.closest('.question-panel__content')) continue;
+                    const title = (el.title || el.getAttribute('title') || el.getAttribute('aria-label') || '').toLowerCase();
+                    const href = (el.getAttribute('href') || '').toLowerCase();
+                    const hasPen = !!el.querySelector('svg.lucide-square-pen, svg.lucide-edit, svg.lucide-pen-box, svg[data-icon="edit"], i.anticon-edit');
+                    if (title.includes('sửa') || title.includes('cập nhật') || href.includes('questionid') || hasPen) {
+                        editBtn1 = el.closest('a, button, span[title], span.cursor-pointer, [role="button"]') || el;
+                        matchedSel1 = 'firstRowScan';
+                        break;
+                    }
+                }
+            }
+        }
+
+        const selectors2 = [
+            ...PENCIL2_PRIORITY_SELECTORS,
+            '.question-header-toolbar [title*="Cập nhật" i]',
+            '.question-header-toolbar span.cursor-pointer',
+            '.question-header-toolbar svg.lucide-square-pen',
+            '.question-header-toolbar svg.lucide-pen-box',
+            '.question-header-toolbar svg.lucide-edit',
+            '.question-header-toolbar svg.lucide-pen-square',
+            'div.rounded.px-3.py-2 a[href*="questionId"]',
+            'div.rounded.px-3.py-2 a[title*="sửa" i]',
+            'div.rounded.px-3.py-2 a',
+            'div.rounded.px-3.py-2 span.cursor-pointer',
+            'div.rounded.px-3.py-2 svg.lucide-square-pen',
+            '.question-panel a[title*="Chỉnh sửa" i]',
+            '.question-panel a[title*="sửa" i]',
+            '.question-panel a[href*="questionId"]',
+            '.ant-modal-body a[title*="Chỉnh sửa" i]',
+            '.ant-modal-body a[href*="questionId"]',
+            '.ant-modal-body a[title*="sửa" i]',
+            '.ant-modal-body i[aria-label="icon: edit"]',
+            '.ant-modal i[aria-label="icon: edit"]',
+            'i[aria-label="icon: edit"]',
+            'svg[data-icon="edit"]',
+            'svg[data-icon="pen"]'
+        ];
+
+        const findVisiblePencil2 = (skipEl = excludeEl || editBtn1) => {
+            const modals = getVisibleModalBodies();
+            const topBody = modals.length > 0 ? modals[modals.length - 1] : null;
+            const topWrap = topBody ? (topBody.closest('.ant-modal-content, .ant-modal-wrap, [role="dialog"]') || topBody) : null;
+            const searchScopes = topWrap
+                ? (modals.length >= 2 ? [topWrap] : [topWrap, document])
+                : [document];
+            for (const scope of searchScopes) {
+                for (const sel of selectors2) {
+                    for (const el of scope.querySelectorAll(sel)) {
+                        if (el === skipEl || (skipEl && skipEl.contains(el)) || !isElementVisible(el)) continue;
+                        if (el.closest('table.tw-table') && (!topWrap || !topWrap.contains(el))) continue;
+                        if (modals.length >= 2 && topWrap && !topWrap.contains(el)) continue;
+                        const target = el.matches('a, button, span[title], span.cursor-pointer, [role="button"]')
+                            ? el
+                            : (el.closest('a, button, span[title], span.cursor-pointer, [role="button"]') || el);
+                        if (target !== skipEl && !isPencil1UpdateTitle(el) && !isPencil1UpdateTitle(target)) return target;
+                    }
+                }
+            }
+            if (modals.length >= 2) return null;
+            const containers = document.querySelectorAll('.question-header-toolbar, div.rounded.px-3.py-2, .question-panel, [id^="question-wrapper"], .ant-modal-body, .ant-modal, .whitebox');
+            for (const container of containers) {
+                if (!isElementVisible(container)) continue;
+                const cand = container.querySelector('a[href*="questionId"], [title*="Chỉnh sửa" i], [title*="sửa" i], svg.lucide-square-pen, svg.lucide-edit, i[aria-label="icon: edit"]');
+                if (cand && cand !== skipEl && !(skipEl && skipEl.contains(cand)) && isElementVisible(cand)) {
+                    const t = cand.closest('a, button, span[title], span.cursor-pointer, [role="button"]') || cand;
+                    if (t !== skipEl && !isPencil1UpdateTitle(cand) && !isPencil1UpdateTitle(t)) return t;
+                }
+            }
+            return null;
+        };
+
+        return { editBtn1, matchedSel1, findVisiblePencil2 };
+    }
+
+    function describeEl(el) {
+        if (!el) return null;
+        const rKeys = Object.keys(el).filter((k) => k.startsWith('__react'));
+        const pos = el.getBoundingClientRect();
+        const cx = Math.round(pos.left + Math.max(2, pos.width) / 2);
+        const cy = Math.round(pos.top + Math.max(2, pos.height) / 2);
+        const hitEl = document.elementFromPoint(cx, cy);
+        return {
+            tag: el.tagName.toLowerCase(),
+            title: el.getAttribute('title') || '',
+            cls: (el.className || '').toString(),
+            reactKeys: rKeys,
+            outer: (el.outerHTML || '').slice(0, 260),
+            rect: { x: cx, y: cy, top: Math.round(pos.top), w: Math.round(pos.width), h: Math.round(pos.height) },
+            hitTag: hitEl ? `${hitEl.tagName.toLowerCase()}.${(hitEl.className || '').toString().slice(0, 40)}` : 'null',
+            containedHit: !!(hitEl && (el === hitEl || el.contains(hitEl) || hitEl.contains(el)))
+        };
+    }
+
+    async function waitAndFinishOpenEdit(questionId = '', prevStage = 'pencil1', options = {}) {
+        const allowHw = !!(options && options.allowHardwareFallback);
+        const { editBtn1, findVisiblePencil2 } = findEditCandidates(questionId);
+        let sawSpinnerOrModal = false;
+        const waitDeadline = Date.now() + 8000;
+
+        while (Date.now() < waitDeadline) {
+            const modalsNow = getVisibleModalBodies();
+            const topScope = modalsNow.length > 0 ? modalsNow[modalsNow.length - 1] : document;
+            const editBtn2 = (prevStage === 'pencil1') ? findVisiblePencil2(editBtn1) : null;
+
+            if (editBtn2) {
+                const pos2 = scrollBtnIntoSafeView(editBtn2);
+                recordEditTrace('pencil2_found', describeEl(editBtn2));
+                const beforeModals = modalsNow.length;
+                const inner2 = editBtn2.querySelector('a, button, svg, i') || editBtn2;
+                simulateClick(inner2);
+
+                const p2MaxTicks = allowHw ? 3 : 8;
+                const p2StepMs = allowHw ? 70 : 100;
+                for (let w = 0; w < p2MaxTicks; w++) {
+                    await sleep(p2StepMs);
+                    const nowModals = getVisibleModalBodies();
+                    if ((nowModals.length > beforeModals || !isElementVisible(editBtn2)) && isEditFormOpen()) {
+                        recordEditTrace('form_open_after_pencil2', { modals: nowModals.length });
+                        return { ok: true, stage: 'pencil2' };
+                    }
+                    if (hasLoadingSpinner() || nowModals.length > beforeModals) {
+                        for (let s = 0; s < 15; s++) {
+                            await sleep(100);
+                            if (isEditFormOpen()) return { ok: true, stage: 'pencil2_spin' };
+                        }
+                    }
+                }
+                if (tryReactFiberOnClick(editBtn2)) {
+                    await sleep(120);
+                    if (isEditFormOpen()) return { ok: true, stage: 'pencil2_react' };
+                }
+                if (allowHw) {
+                    const pos2Hw = scrollBtnIntoSafeView(inner2);
+                    return { ok: false, needTrustedClick: true, stage: 'pencil2', x: pos2Hw.x, y: pos2Hw.y, desc: editBtn2.title || editBtn2.tagName };
+                }
+            }
+
+            if (isEditFormOpen()) {
+                // Brief settle check in case Pencil 2 mounts right after Modal #1 header
+                if (prevStage === 'pencil1' && modalsNow.length <= 1) await sleep(90);
+                const topPencil2 = modalsNow.length >= 2
+                    ? findPencil2InScope(modalsNow[modalsNow.length - 1], editBtn1)
+                    : findVisiblePencil2(editBtn1);
+                if (!topPencil2 && isEditFormOpen()) {
+                    recordEditTrace('form_open_detected', { prevStage, modals: getVisibleModalBodies().length });
+                    return { ok: true, stage: prevStage };
+                }
+            }
+            if (hasEditModalOrSpinner() || (modalsNow.length > 0 && findPencil2InScope(topScope, editBtn1))) {
+                sawSpinnerOrModal = true;
+            }
+            await sleep(80);
+        }
+
+        if (sawSpinnerOrModal) {
+            const extraDeadline = Date.now() + 4000;
+            while (Date.now() < extraDeadline) {
+                if (isEditFormOpen()) return { ok: true, stage: prevStage + '_late' };
+                await sleep(150);
+            }
+        }
+        throw new Error(`Không mở được form soạn thảo LMS sau bước ${prevStage} (kiểm tra dom_dump_lms.txt).`);
+    }
+
+    async function doOpenEdit(questionId = '', options = {}) {
+        const allowHw = !!(options && options.allowHardwareFallback);
+        window.__MEP_EDIT_TRACE = [];
+        window.scrollTo(0, 0);
+        const scrollable = document.querySelector('.question-panel, [id^="question-wrapper"], .ant-modal-body, .ant-modal, .modal_dialog_ant, div.question, .whitebox');
+        if (scrollable) {
+            try { scrollable.scrollTo(0, 0); } catch (_) {}
+        }
+        await sleep(40);
+
+        if (isEditFormOpen()) {
+            recordEditTrace('already_open');
+            return { ok: true, alreadyOpen: true };
+        }
+
+        const initialModals = getVisibleModalBodies();
+        if (initialModals.length > 0) {
+            const topWrap = initialModals[initialModals.length - 1].closest('.ant-modal-content, .ant-modal-wrap, [role="dialog"]') || initialModals[initialModals.length - 1];
+            if (findPencil2InScope(topWrap, null)) {
+                recordEditTrace('stage1_modal_already_open');
+                return await waitAndFinishOpenEdit(questionId, 'pencil1', options);
+            }
+        }
+
+        const { editBtn1, matchedSel1, findVisiblePencil2 } = findEditCandidates(questionId);
+        const urlBefore = location.href;
+
+        if (editBtn1) {
+            const pos1 = scrollBtnIntoSafeView(editBtn1);
+            await sleep(30);
+            recordEditTrace('pencil1_found', { selector: matchedSel1, ...describeEl(editBtn1) });
+
+            const innerTarget = editBtn1.querySelector('a, button, svg, i') || editBtn1;
+            simulateClick(innerTarget);
+
+            let openedOrProgressed = false;
+            const modalCount0 = getVisibleModalBodies().length;
+            const wMax = allowHw ? 4 : 12;
+            const wStep = allowHw ? 75 : 110;
+            for (let w = 0; w < wMax; w++) {
+                await sleep(wStep);
+                if (findVisiblePencil2(editBtn1)) {
+                    openedOrProgressed = true;
+                    break;
+                }
+                if (getVisibleModalBodies().length > modalCount0 || location.href !== urlBefore || hasEditModalOrSpinner()) {
+                    openedOrProgressed = true;
+                    // Give Stage-1 modal a short moment to mount Pencil 2 toolbar before checking isEditFormOpen()
+                    await sleep(90);
+                    if (isEditFormOpen() && !findVisiblePencil2(editBtn1)) {
+                        recordEditTrace('form_open_after_pencil1_click');
+                        return { ok: true, clicked: editBtn1.getAttribute('title') || editBtn1.tagName };
+                    }
+                    break;
+                }
+                if (isEditFormOpen()) {
+                    await sleep(90);
+                    if (!findVisiblePencil2(editBtn1)) {
+                        recordEditTrace('form_open_after_pencil1_click');
+                        return { ok: true, clicked: editBtn1.getAttribute('title') || editBtn1.tagName };
+                    }
+                    openedOrProgressed = true;
+                    break;
+                }
+            }
+
+            if (!openedOrProgressed) {
+                if (tryReactFiberOnClick(editBtn1)) {
+                    for (let w = 0; w < 5; w++) {
+                        await sleep(70);
+                        if (isEditFormOpen()) return { ok: true, clicked: 'react_onClick' };
+                        if (location.href !== urlBefore || hasEditModalOrSpinner() || findVisiblePencil2(editBtn1)) {
+                            openedOrProgressed = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (!openedOrProgressed && allowHw) {
+                const posHw = scrollBtnIntoSafeView(innerTarget || editBtn1);
+                recordEditTrace('request_trusted_hw_click_pencil1', posHw);
+                return {
+                    ok: false,
+                    needTrustedClick: true,
+                    stage: 'pencil1',
+                    x: posHw.x,
+                    y: posHw.y,
+                    desc: editBtn1.getAttribute('title') || editBtn1.tagName
+                };
+            }
+
+            if (!openedOrProgressed) {
+                clickElementThoroughly(editBtn1);
+                await sleep(260);
+            }
+        } else {
+            recordEditTrace('pencil1_not_found', { questionId });
+        }
+
+        if (isEditFormOpen() && !findVisiblePencil2(editBtn1)) {
+            return { ok: true };
+        }
+
+        return await waitAndFinishOpenEdit(questionId, 'pencil1', options);
+    }
+
+    function findCardContainerByTitle(titleKeywords, scopeRoot = document) {
+        const root = scopeRoot || document;
+        const cards = root.querySelectorAll('.ant-card, .ant-card-bordered, .ant-row, .col-md-12');
+        for (const card of cards) {
+            const head = card.querySelector('.ant-card-head, .ant-card-head-title, .ant-form-item-label, label');
+            if (head) {
+                const text = head.textContent.trim().toLowerCase();
+                if (titleKeywords.some((kw) => text.includes(kw))) return card;
+            }
+        }
+        return null;
+    }
+
+    function processFormatting(text) {
+        if (!text) return '';
+        let safeStr = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const mapLetterToNum = { A: '1', a: '1', B: '2', b: '2', C: '3', c: '3', D: '4', d: '4' };
+        safeStr = safeStr.replace(/\b(?:Khẳng|khẳng)\s+định\s+([A-Da-d])(?![a-zA-Z\u00C0-\u024F\u1EA0-\u1EFF])/gi, (_, letter) => `Khẳng định ${mapLetterToNum[letter] || letter}`);
+        safeStr = safeStr.replace(/[\*_]*(Xét tính đúng sai của các khẳng định sau:?)[\*_]*/gi, '$1');
+        safeStr = safeStr.replace(/[\*_]*(Điền số.*?thích hợp vào chỗ trống[^:\n]*:?)[\*_]*/gi, '$1');
+        safeStr = safeStr.replace(/[\*_]*(Khẳng định\s+[1-4]\s+(?:đúng|sai)[\.:]?)[\*_]*/gi, '$1');
+        safeStr = safeStr.replace(/(Điền số.*?thích hợp vào chỗ trống[^:\n]*:?)/gi, '<i>$1</i>');
+        safeStr = safeStr.replace(/(Xét tính đúng sai của các khẳng định sau:?)/gi, '<i>$1</i>');
+        safeStr = safeStr.replace(/(Khẳng định\s+[1-4]\s+(?:đúng|sai)[\.:]?)/gi, '<b>$1</b>');
+        safeStr = safeStr.replace(/\*\*(những)\*\*?/gi, '<b>$1</b>');
+        safeStr = safeStr.replace(/<i>\s*<i>/gi, '<i>').replace(/<\/i>\s*<\/i>/gi, '</i>');
+        safeStr = safeStr.replace(/<b>\s*<b>/gi, '<b>').replace(/<\/b>\s*<\/b>/gi, '</b>');
+        safeStr = safeStr.replace(/<i>(Xét tính đúng sai của các khẳng định sau):?<\/i>:?/gi, '<i>$1:</i>');
+        safeStr = safeStr.replace(/<i>(Điền số.*?thích hợp vào chỗ trống[^:\n]*?):?<\/i>:?/gi, '<i>$1:</i>');
+        return safeStr;
+    }
+
+    function dataUrlToPngFile(dataUrl) {
+        const parts = dataUrl.split(',');
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+        const bin = atob(parts[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return new File([arr], 'tikz-diagram.png', { type: mime });
+    }
+
+    async function insertTikzImageIntoQuill(editorElement, dataUrl, position = 'end') {
+        if (!editorElement || !dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+            return false;
+        }
+        editorElement.querySelectorAll('img[alt="aet-tikz-diagram"]').forEach((img) => {
+            const parentP = img.closest('p, div');
+            if (parentP && parentP.parentElement === editorElement) {
+                const otherImgs = Array.from(parentP.querySelectorAll('img')).filter((x) => x !== img);
+                if (otherImgs.length === 0 && parentP.textContent.trim() === '') parentP.remove();
+                else img.remove();
+            } else {
+                img.remove();
+            }
+        });
+
+        await sleep(40);
+        editorElement.focus();
+
+        const targetP = document.createElement('p');
+        targetP.appendChild(document.createElement('br'));
+        if (position === 'start' && editorElement.firstChild) {
+            editorElement.insertBefore(targetP, editorElement.firstChild);
+        } else {
+            editorElement.appendChild(targetP);
+        }
+        await sleep(50);
+
+        const sel = window.getSelection();
+        const range = document.createRange();
+        range.setStart(targetP, 0);
+        range.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(range);
+        await sleep(25);
+
+        const beforeImgCount = editorElement.querySelectorAll('img').length;
+        let insertedByPaste = false;
+        try {
+            const file = dataUrlToPngFile(dataUrl);
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            editorElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+            for (let attempt = 0; attempt < 5; attempt++) {
+                await sleep(120);
+                if (editorElement.querySelectorAll('img').length > beforeImgCount) {
+                    insertedByPaste = true;
+                    break;
+                }
+            }
+            if (insertedByPaste) {
+                for (let waitUp = 0; waitUp < 45; waitUp++) {
+                    const hasBlob = Array.from(editorElement.querySelectorAll('img')).some((im) => (im.getAttribute('src') || '').startsWith('blob:'));
+                    if (!hasBlob) break;
+                    await sleep(200);
+                }
+            }
+        } catch (_) {}
+
+        if (!insertedByPaste && editorElement.querySelectorAll('img').length <= beforeImgCount) {
+            if (!editorElement.contains(targetP)) {
+                if (position === 'start' && editorElement.firstChild) editorElement.insertBefore(targetP, editorElement.firstChild);
+                else editorElement.appendChild(targetP);
+            }
+            const sel2 = window.getSelection();
+            const range2 = document.createRange();
+            range2.selectNodeContents(targetP);
+            range2.collapse(true);
+            sel2.removeAllRanges();
+            sel2.addRange(range2);
+            document.execCommand('insertHTML', false, `<img src="${dataUrl}" alt="aet-tikz-diagram">`);
+            await sleep(70);
+            if (editorElement.querySelectorAll('img').length <= beforeImgCount) {
+                targetP.innerHTML = `<img src="${dataUrl}" alt="aet-tikz-diagram">`;
+                editorElement.dispatchEvent(new Event('input', { bubbles: true }));
+                await sleep(70);
+            }
+        }
+
+        const allImgs = Array.from(editorElement.querySelectorAll('img'));
+        if (allImgs.length > beforeImgCount) {
+            const newImg = position === 'start' ? allImgs[0] : allImgs[allImgs.length - 1];
+            const hostP = newImg.closest('p, div');
+            if (hostP && hostP !== editorElement && hostP.textContent.trim().length > 0) {
+                const isolatedP = document.createElement('p');
+                isolatedP.appendChild(newImg);
+                if (position === 'start') editorElement.insertBefore(isolatedP, hostP);
+                else if (hostP.nextSibling) editorElement.insertBefore(isolatedP, hostP.nextSibling);
+                else editorElement.appendChild(isolatedP);
+                editorElement.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        }
+        if (editorElement.contains(targetP) && targetP.querySelectorAll('img').length === 0 && targetP.textContent.trim() === '') {
+            targetP.remove();
+        }
+        return true;
+    }
+
+    async function insertIntoQuill(editorElement, textContent) {
+        if (!editorElement || !textContent) return false;
+        editorElement.focus();
+
+        Array.from(editorElement.children).forEach((child) => {
+            if (child.querySelectorAll('img').length === 0) {
+                child.remove();
+            } else {
+                Array.from(child.childNodes).forEach((node) => {
+                    if (node.nodeType === Node.TEXT_NODE) node.textContent = '';
+                });
+            }
+        });
+        await sleep(15);
+        editorElement.focus();
+
+        let leadP = null;
+        if (editorElement.children.length > 0) {
+            leadP = document.createElement('p');
+            leadP.appendChild(document.createElement('br'));
+            editorElement.insertBefore(leadP, editorElement.firstChild);
+            await sleep(10);
+        }
+        const selection = window.getSelection();
+        const range = document.createRange();
+        if (leadP) range.setStart(leadP, 0);
+        else range.setStart(editorElement, 0);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        await sleep(15);
+
+        const lines = textContent.replace(/\r/g, '').split('\n');
+        let fullHtml = '';
+        for (const line of lines) {
+            if (line.trim() === '') {
+                fullHtml += '<p><br></p>';
+            } else {
+                const formatted = processFormatting(line).replace(/ {2}/g, '&nbsp;&nbsp;');
+                fullHtml += `<p>${formatted}</p>`;
+            }
+        }
+        document.execCommand('insertHTML', false, fullHtml);
+        if (leadP && editorElement.contains(leadP) && leadP.textContent.trim() === '' && leadP.querySelectorAll('img').length === 0) {
+            leadP.remove();
+        }
+        return true;
+    }
+
+    function isEditorInteractiveVisible(ed) {
+        if (!ed || !ed.isConnected) return false;
+        try {
+            const st = window.getComputedStyle(ed);
+            if (st && (st.display === 'none' || st.visibility === 'hidden')) return false;
+        } catch (_) {}
+        const rect = ed.getBoundingClientRect();
+        return rect.width > 5 && rect.height > 5;
+    }
+
+    async function activateAndFindEditor(wrapperEl) {
+        if (!wrapperEl) return null;
+        let editor = wrapperEl.querySelector('.ql-editor');
+        if (editor && isEditorInteractiveVisible(editor)) return editor;
+
+        const clickTarget = wrapperEl.querySelector('i[aria-label="icon: edit"], .display-html-wrapper, .content-display, svg, .quill') || wrapperEl;
+        try { clickTarget.scrollIntoView({ behavior: 'instant', block: 'center' }); } catch (_) {}
+        await sleep(20);
+        simulateClick(clickTarget);
+        for (let i = 0; i < 36; i++) {
+            editor = wrapperEl.querySelector('.ql-editor');
+            if (editor && isEditorInteractiveVisible(editor)) return editor;
+            await sleep(40);
+        }
+        if (editor) {
+            try { wrapperEl.click(); } catch (_) {}
+            await sleep(70);
+            return editor;
+        }
+        return null;
+    }
+
+    async function findEditorFor(field, typeCode, scopeContainer = null) {
+        const container = scopeContainer || getActiveEditContainer();
+        let editor = null;
+        if (field === 'debai') {
+            const debaiContainer = container.querySelector('.col-md-12 .wrapper-quill')
+                || Array.from(container.querySelectorAll('.wrapper-quill')).find((w) => !w.closest('.hints') && !w.closest('.solutions') && !w.closest('.col-md-9'));
+            editor = await activateAndFindEditor(debaiContainer);
+            if (!editor) {
+                for (const w of container.querySelectorAll('.wrapper-quill')) {
+                    if (!w.closest('.hints') && !w.closest('.solutions') && !w.closest('.col-md-9')) {
+                        editor = await activateAndFindEditor(w);
+                        if (editor) break;
+                    }
+                }
+            }
+        } else if (field === 'goiy') {
+            const hintsEl = container.querySelector('.hints .wrapper-quill, .hints') || findCardContainerByTitle(['gợi ý', 'hint'], container);
+            editor = await activateAndFindEditor(hintsEl);
+        } else if (field === 'loigiai') {
+            const solEl = container.querySelector('.solutions .wrapper-quill, .solutions') || findCardContainerByTitle(['lời giải', 'hướng dẫn', 'solution', 'explanation'], container);
+            editor = await activateAndFindEditor(solEl);
+        }
+        if (editor) return editor;
+
+        const allEditors = container.querySelectorAll('.ql-editor');
+        let map = INDEX_MAPPING[typeCode] || INDEX_MAPPING.DUNG_SAI;
+        if (typeCode === 'TRAC_NGHIEM' && allEditors.length < 5) {
+            map = { debai: 0, goiy: 1, loigiai: 2 };
+        }
+        const idx = map[field];
+        return idx !== undefined ? allEditors[idx] || null : null;
+    }
+
+    async function fillMainFields(payload, isFinalRun, container = null) {
+        const scope = container || getActiveEditContainer();
+        const typeCode = payload.typeCode;
+        if (payload.debai || (isFinalRun && payload.tikz_image)) {
+            const editor = await findEditorFor('debai', typeCode, scope);
+            if (editor) {
+                if (payload.debai) {
+                    await insertIntoQuill(editor, payload.debai);
+                    await sleep(25);
+                }
+                if (isFinalRun && payload.tikz_image) {
+                    await insertTikzImageIntoQuill(editor, payload.tikz_image, 'end');
+                    await sleep(35);
+                }
+            }
+        }
+        if (payload.goiy) {
+            const editor = await findEditorFor('goiy', typeCode, scope);
+            if (editor) {
+                await insertIntoQuill(editor, payload.goiy);
+                await sleep(25);
+            }
+        }
+        if (payload.loigiai || (isFinalRun && payload.tikz_image)) {
+            const editor = await findEditorFor('loigiai', typeCode, scope);
+            if (editor) {
+                if (payload.loigiai) {
+                    await insertIntoQuill(editor, payload.loigiai);
+                    await sleep(25);
+                }
+                if (isFinalRun && payload.tikz_image) {
+                    await insertTikzImageIntoQuill(editor, payload.tikz_image, 'start');
+                    await sleep(35);
+                }
+            }
+        }
+    }
+
+    async function fillMultipleChoiceOptions(options, container) {
+        const optionContainers = container.querySelectorAll('.col-md-9.flex-item.p-r-15');
+        let filledCount = 0;
+        if (optionContainers.length >= 4) {
+            for (let i = 0; i < Math.min(4, options.length); i++) {
+                const editor = optionContainers[i].querySelector('.ql-editor');
+                if (editor && options[i]) {
+                    await insertIntoQuill(editor, options[i]);
+                    filledCount++;
+                    await sleep(25);
+                }
+            }
+        }
+        const allEditors = container.querySelectorAll('.ql-editor');
+        if (filledCount === 0 && allEditors.length >= 7) {
+            for (let i = 0; i < Math.min(4, options.length); i++) {
+                if (allEditors[1 + i] && options[i]) {
+                    await insertIntoQuill(allEditors[1 + i], options[i]);
+                    filledCount++;
+                    await sleep(25);
+                }
+            }
+        }
+    }
+
+    async function fillMultipleChoiceOptionsTextInput(options, container) {
+        if (container.querySelectorAll('.col-md-9.flex-item.p-r-15 .ql-editor').length >= 4) return;
+        const optionCard = container.querySelector('div.ant-card.ant-card-bordered.ant-card-small, div.ant-card-small, div.ant-card');
+        let wrappers = optionCard
+            ? Array.from(optionCard.querySelectorAll('div.text-input-wrapper.cursor-pointer.d-flex'))
+            : [];
+        if (wrappers.length === 0) {
+            wrappers = Array.from(container.querySelectorAll('div.text-input-wrapper.cursor-pointer.d-flex'));
+        }
+        if (wrappers.length < 1) return;
+
+        for (let i = 0; i < Math.min(wrappers.length, options.length); i++) {
+            if (!options[i]) continue;
+            const wrapper = wrappers[i];
+            const searchArea = wrapper.closest('.ant-form-item-control') || wrapper.closest('.ant-form-item-control-wrapper') || wrapper.parentElement || wrapper;
+            let input = searchArea.querySelector('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea');
+            if (!input) {
+                const clickTarget = wrapper.querySelector('div.display-html-wrapper') || wrapper;
+                simulateClick(clickTarget);
+                try { clickTarget.click(); } catch (_) {}
+                for (let attempt = 0; attempt < 14; attempt++) {
+                    await sleep(35);
+                    input = searchArea.querySelector('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea');
+                    if (input) break;
+                }
+            }
+            if (input) {
+                input.focus();
+                input.select();
+                setReactValue(input, options[i]);
+                await sleep(25);
+                input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
+                input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
+                await sleep(25);
+                input.blur();
+                await sleep(30);
+            } else {
+                const editable = wrapper.querySelector('[contenteditable="true"]');
+                if (editable) {
+                    editable.focus();
+                    editable.textContent = '';
+                    document.execCommand('insertText', false, options[i]);
+                    editable.dispatchEvent(new Event('input', { bubbles: true }));
+                    await sleep(35);
+                    editable.blur();
+                } else {
+                    const ql = wrapper.querySelector('.ql-editor');
+                    if (ql) await insertIntoQuill(ql, options[i]);
+                }
+            }
+        }
+    }
+
+    async function tickMultipleChoiceAnswer(correctAnswer, container) {
+        if (!correctAnswer || !container) return;
+        let correctIndices = [];
+        if (Array.isArray(correctAnswer)) {
+            correctIndices = correctAnswer.map((x) => parseInt(x, 10) - 1).filter((idx) => !isNaN(idx) && idx >= 0 && idx <= 3);
+        } else {
+            const idx = parseInt(correctAnswer, 10) - 1;
+            if (!isNaN(idx) && idx >= 0 && idx <= 3) correctIndices = [idx];
+        }
+        if (correctIndices.length === 0) return;
+
+        let inputs = [];
+        const answersCardBody = container.querySelector('.ant-card-bordered.ant-card-small > .ant-card-body, .ant-card-small > .ant-card-body');
+        if (answersCardBody) {
+            inputs = Array.from(answersCardBody.querySelectorAll('input.ant-checkbox-input, input.ant-radio-input'));
+        }
+        if (inputs.length < 4) {
+            inputs = [];
+            container.querySelectorAll('.col-md-9.flex-item.p-r-15').forEach((opt) => {
+                const row = opt.closest('.row, .d-flex, [class*="flex"], .mc-option-row') || opt.parentElement;
+                const inp = row && row.querySelector('input.ant-checkbox-input, input.ant-radio-input');
+                if (inp) inputs.push(inp);
+            });
+        }
+        if (inputs.length < 4) {
+            const allInputs = Array.from(container.querySelectorAll('input.ant-checkbox-input, input.ant-radio-input')).filter((el) => !el.closest('.ant-table-selection'));
+            inputs = allInputs.slice(-4);
+        }
+        for (let i = 0; i < Math.min(4, inputs.length); i++) {
+            const shouldCheck = correctIndices.includes(i);
+            if (inputs[i].checked !== shouldCheck) {
+                const lbl = inputs[i].closest('label');
+                if (lbl) lbl.click();
+                else inputs[i].click();
+                await sleep(20);
+            }
+        }
+    }
+
+    async function fillTrueFalseAssertions(options, container) {
+        let targetContainer = container;
+        if (targetContainer === document) {
+            const grids = document.querySelectorAll('.grid-editor');
+            if (grids.length > 0) targetContainer = grids[grids.length - 1];
+        }
+        let dataCells = Array.from(targetContainer.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="0"], div.reactgrid div[data-cell-colidx="0"]'));
+        if (dataCells.length > 4) {
+            const firstTxt = (dataCells[0].textContent || '').trim().toLowerCase();
+            if (firstTxt.includes('khẳng định') || firstTxt === '' || firstTxt.includes('nội dung')) {
+                dataCells = dataCells.slice(1);
+            }
+        }
+        const findCellEditor = () => targetContainer.querySelector('div.rg-celleditor.rg-text-celleditor input, div.rg-celleditor input')
+            || document.querySelector('div.rg-celleditor.rg-text-celleditor input, div.rg-celleditor input');
+        for (let i = 0; i < Math.min(4, dataCells.length, options.length); i++) {
+            if (!options[i]) continue;
+            simulateDoubleClick(dataCells[i]);
+            let editInput = findCellEditor();
+            for (let t = 0; t < 12 && !editInput; t++) {
+                await sleep(25);
+                editInput = findCellEditor();
+            }
+            if (editInput) {
+                editInput.focus();
+                editInput.select();
+                setReactValue(editInput, options[i]);
+                await sleep(25);
+                editInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
+                for (let c = 0; c < 8 && findCellEditor(); c++) {
+                    await sleep(25);
+                }
+            }
+        }
+        (targetContainer.querySelector('.wrapper-quill') || document.body).click();
+    }
+
+    async function tickTrueFalseAnswers(correctAnswers, container) {
+        if (!Array.isArray(correctAnswers) || correctAnswers.length !== 4 || !container) return;
+        const trueInputs = Array.from(container.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="1"] input, div.reactgrid div[data-cell-colidx="1"] input'));
+        const falseInputs = Array.from(container.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="2"] input, div.reactgrid div[data-cell-colidx="2"] input'));
+        if (trueInputs.length >= 4 && falseInputs.length >= 4) {
+            const trs = trueInputs.slice(-4);
+            const fls = falseInputs.slice(-4);
+            for (let i = 0; i < 4; i++) {
+                const target = correctAnswers[i] ? trs[i] : fls[i];
+                if (target && !target.checked) {
+                    const lbl = target.closest('label');
+                    if (lbl) lbl.click();
+                    else target.click();
+                    await sleep(20);
+                }
+            }
+        }
+    }
+
+    function findUpdateButton(container) {
+        const exactSels = [
+            'form div.form-button-groups button',
+            'div.form-button-groups button',
+            'div.text-center.m-t-20 button.btn-primary.btn'
+        ];
+        for (const sel of exactSels) {
+            for (const b of container.querySelectorAll(sel)) {
+                if (isElementVisible(b)) {
+                    const t = (b.textContent || '').trim().toLowerCase();
+                    if (!t || t.includes('cập nhật') || t.includes('lưu') || t.includes('update') || t.includes('save')) {
+                        return b;
+                    }
+                }
+            }
+        }
+        for (const b of container.querySelectorAll('button')) {
+            if (!isElementVisible(b)) continue;
+            const t = (b.textContent || '').trim().toLowerCase();
+            if (t.includes('cập nhật') || t.includes('update') || t.includes('save') || t.includes('lưu')) return b;
+        }
+        return null;
+    }
+
+    async function verifyFieldsFilledBeforeSave(payload, scopeContainer = null) {
+        const container = scopeContainer || getActiveEditContainer();
+        const typeCode = payload.typeCode;
+        const checks = [
+            { field: 'debai', requiredText: !!payload.debai, requiredImg: !!payload.tikz_image },
+            { field: 'goiy', requiredText: !!payload.goiy, requiredImg: false },
+            { field: 'loigiai', requiredText: !!payload.loigiai, requiredImg: !!payload.tikz_image }
+        ];
+        for (const c of checks) {
+            if (!c.requiredText && !c.requiredImg) continue;
+            let ed = await findEditorFor(c.field, typeCode, container);
+            if (!ed) throw new Error(`Không tìm thấy ô '${c.field}' để xác nhận dữ liệu trước khi lưu!`);
+            let hasText = (ed.textContent || '').trim().length > 0;
+            let imgs = Array.from(ed.querySelectorAll('img'));
+
+            // Targeted retry ONLY if a field ended up empty after single-pass fill
+            if (c.requiredText && !hasText && imgs.length === 0 && payload[c.field]) {
+                await insertIntoQuill(ed, payload[c.field]);
+                await sleep(35);
+                ed = await findEditorFor(c.field, typeCode, container) || ed;
+                hasText = (ed.textContent || '').trim().length > 0;
+                imgs = Array.from(ed.querySelectorAll('img'));
+            }
+            if (c.requiredText && !hasText && imgs.length === 0) {
+                throw new Error(`Ô '${c.field}' vẫn đang trống sau khi điền!`);
+            }
+            if (c.requiredImg) {
+                if (imgs.length === 0 && payload.tikz_image) {
+                    await insertTikzImageIntoQuill(ed, payload.tikz_image, c.field === 'debai' ? 'end' : 'start');
+                    await sleep(45);
+                    imgs = Array.from(ed.querySelectorAll('img'));
+                }
+                if (imgs.length === 0) {
+                    throw new Error(`Chưa chèn được ảnh TikZ vào ô '${c.field}'!`);
+                }
+                const blobDeadline = Date.now() + 5000;
+                while (Date.now() < blobDeadline) {
+                    const stillBlob = Array.from(ed.querySelectorAll('img')).some((im) => (im.getAttribute('src') || '').startsWith('blob:'));
+                    if (!stillBlob) break;
+                    await sleep(120);
+                }
+            }
+        }
+    }
+
+    async function autoFillAll(payload, isFinalRun) {
+        const typeCode = payload.typeCode;
+        const hasOptions = Array.isArray(payload.options) && payload.options.length === 4;
+        const container = getActiveEditContainer();
+
+        await fillMainFields(payload, isFinalRun, container);
+        if (typeCode === 'TRAC_NGHIEM' && hasOptions) {
+            await fillMultipleChoiceOptions(payload.options, container);
+            await fillMultipleChoiceOptionsTextInput(payload.options, container);
+            if (payload.correct_answer) await tickMultipleChoiceAnswer(payload.correct_answer, container);
+        } else if (typeCode === 'DUNG_SAI' && hasOptions) {
+            await fillTrueFalseAssertions(payload.options, container);
+            if (payload.correct_answer) await tickTrueFalseAnswers(payload.correct_answer, container);
+        }
+
+        if (isFinalRun) {
+            await verifyFieldsFilledBeforeSave(payload, container);
+            const updateBtn = findUpdateButton(container);
+            if (!updateBtn) throw new Error('Không tìm thấy nút Cập nhật trong form LMS!');
+            updateBtn.scrollIntoView({ behavior: 'instant', block: 'center' });
+            await sleep(50);
+            const perfCount = (typeof performance !== 'undefined' && performance.getEntriesByType)
+                ? performance.getEntriesByType('resource').length : 0;
+            const markerTime = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+            const saveModalCountBefore = getVisibleModalBodies().length;
+            updateBtn.click();
+            return { updateBtn, perfCount, markerTime, saveModalCountBefore };
+        }
+        return null;
+    }
+
+    async function waitForSaveConfirmation(saveCtx) {
+        const updateBtn = saveCtx && saveCtx.updateBtn ? saveCtx.updateBtn : saveCtx;
+        const perfCount = (saveCtx && typeof saveCtx.perfCount === 'number') ? saveCtx.perfCount : 0;
+        const markerTime = (saveCtx && typeof saveCtx.markerTime === 'number') ? saveCtx.markerTime : 0;
+        const saveModalCountBefore = (saveCtx && typeof saveCtx.saveModalCountBefore === 'number') ? saveCtx.saveModalCountBefore : 0;
+        const wasInModal = saveModalCountBefore > 0;
+        const prevUrl = location.href;
+        const isLocalUrl = (u) => /127\.0\.0\.1|localhost/i.test(String(u || ''));
+        await sleep(80);
+
+        const saveDeadline = Date.now() + 18000;
+        while (Date.now() < saveDeadline) {
+            const errToast = document.querySelector('.ant-message-error .ant-message-custom-content, .ant-notification-notice-error');
+            if (errToast && isElementVisible(errToast)) {
+                throw new Error('LMS báo lỗi khi lưu: ' + (errToast.textContent || '').trim());
+            }
+
+            let sawOkHttp = false;
+            try {
+                if (typeof performance !== 'undefined' && performance.getEntriesByType) {
+                    const recent = performance.getEntriesByType('resource').slice(perfCount);
+                    for (const entry of recent) {
+                        if (!entry || isLocalUrl(entry.name)) continue;
+                        if (entry.initiatorType !== 'fetch' && entry.initiatorType !== 'xmlhttprequest') continue;
+                        if (/\.(png|jpe?g|gif|svg|css|js|woff2?)(\?|$)/i.test(entry.name)) continue;
+                        if (entry.startTime + 25 < markerTime) continue;
+                        if (typeof entry.responseStatus === 'number' && entry.responseStatus > 0) {
+                            if (entry.responseStatus >= 400) {
+                                throw new Error(`LMS trả về HTTP ${entry.responseStatus} khi lưu!`);
+                            }
+                            if (entry.responseStatus >= 200 && entry.responseStatus < 400) {
+                                sawOkHttp = true;
+                            }
+                        }
+                    }
+                }
+            } catch (e) {
+                if (e && String(e.message || '').includes('LMS trả về HTTP')) throw e;
+            }
+
+            const btnBusy = !!(updateBtn && updateBtn.isConnected && (updateBtn.disabled || updateBtn.classList.contains('ant-btn-loading')));
+            const netSettled = !btnBusy;
+
+            const okToast = document.querySelector('.ant-message-success, .ant-notification-notice-success');
+            if (netSettled && okToast && isElementVisible(okToast)) {
+                await sleep(60);
+                return true;
+            }
+
+            if (wasInModal) {
+                const nowModalCount = getVisibleModalBodies().length;
+                if (netSettled && (nowModalCount < saveModalCountBefore || (updateBtn && !updateBtn.isConnected) || sawOkHttp)) {
+                    await sleep(60);
+                    return true;
+                }
+            } else if (netSettled) {
+                if (location.href !== prevUrl) {
+                    await sleep(60);
+                    return true;
+                }
+                if (updateBtn && !updateBtn.isConnected) {
+                    await sleep(60);
+                    return true;
+                }
+                if (sawOkHttp) {
+                    await sleep(60);
+                    return true;
+                }
+            }
+            await sleep(65);
+        }
+        throw new Error('Timeout 18s sau khi bấm Cập nhật nhưng LMS chưa xác nhận lưu xong.');
+    }
+
+    async function quickEdit(questionId) {
+        const searchInfo = await searchQuestion(questionId);
+        await doOpenEdit(questionId);
+        return { ok: true, message: `Đã mở Edit câu ${questionId}`, inputReason: searchInfo.inputReason, btnReason: searchInfo.btnReason };
+    }
+
+    async function fillFormAndSubmitOnly(questionId, parsedData) {
+        window.__MEP_PENDING_SAVE_CTX = await autoFillAll(parsedData, true);
+        return { ok: true, submitted: true, questionId: questionId || '' };
+    }
+
+    async function finishPendingSave(questionId) {
+        const ctx = window.__MEP_PENDING_SAVE_CTX;
+        window.__MEP_PENDING_SAVE_CTX = null;
+        if (ctx) {
+            await waitForSaveConfirmation(ctx);
+        }
+        return { ok: true, message: `Đã điền & lưu câu ${questionId || '(form đang mở)'}` };
+    }
+
+    async function fillAlreadyOpenForm(questionId, parsedData) {
+        const saveCtx = await autoFillAll(parsedData, true);
+        await waitForSaveConfirmation(saveCtx);
+        return { ok: true, message: `Đã điền & lưu câu ${questionId || '(form đang mở)'}` };
+    }
+
+    async function fillAndSave(questionId, parsedData, options = {}) {
+        let searchInfo = { inputReason: 'open_form', btnReason: 'open_form' };
+        if (!(options && options.useOpenFormIfPresent && isEditFormOpen())) {
+            searchInfo = await searchQuestion(questionId);
+            await doOpenEdit(questionId);
+        }
+        const saveCtx = await autoFillAll(parsedData, true);
+        await waitForSaveConfirmation(saveCtx);
+        return { ok: true, message: `Đã lưu xong câu ${questionId || '(form đang mở)'}`, inputReason: searchInfo.inputReason, btnReason: searchInfo.btnReason };
+    }
+
+    function collectDomDump() {
+        const skipTags = new Set(['script', 'style', 'noscript', 'link', 'meta', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'g', 'defs', 'clippath', 'use', 'symbol']);
+        const isEditMode = Array.from(document.querySelectorAll('.ant-modal-body .wrapper-quill, .ant-modal-body .ql-editor, .ant-modal-body .text-input-wrapper, .wrapper-quill, .ql-editor, [role="dialog"] form')).some(isElementVisible);
+        const mode = isEditMode ? 'edit' : 'list';
+
+        function cssPath(el) {
+            if (!el || el.nodeType !== 1) return '';
+            const parts = [];
+            let cur = el;
+            for (let d = 0; d < 5 && cur && cur !== document.body; d++) {
+                let s = cur.tagName.toLowerCase();
+                if (cur.id) {
+                    s += '#' + cur.id;
+                    parts.unshift(s);
+                    break;
+                }
+                const cls = typeof cur.className === 'string'
+                    ? cur.className.trim().split(/\s+/).filter(Boolean).slice(0, 3).join('.')
+                    : '';
+                if (cls) s += '.' + cls;
+                parts.unshift(s);
+                cur = cur.parentElement;
+            }
+            return parts.join(' > ');
+        }
+
+        function dumpTree(root, depth, maxDepth, outLines) {
+            if (!root || root.nodeType !== 1 || depth > maxDepth || outLines.length > 550) return;
+            const tag = root.tagName.toLowerCase();
+            if (skipTags.has(tag)) return;
+            if (root.id === 'lms-note-card' || root.id === 'mep-lms-hud') return;
+
+            const indent = '  '.repeat(depth);
+            const idStr = root.id ? `#${root.id}` : '';
+            const cls = typeof root.className === 'string' && root.className.trim()
+                ? '.' + root.className.trim().split(/\s+/).join('.')
+                : '';
+            const attrs = [];
+            for (const a of ['type', 'placeholder', 'title', 'aria-label', 'href', 'role', 'contenteditable', 'data-cell-colidx', 'data-cell-rowidx']) {
+                const v = root.getAttribute(a);
+                if (v) attrs.push(`${a}="${v.replace(/\s+/g, ' ').slice(0, 70)}"`);
+            }
+            const directTxt = Array.from(root.childNodes)
+                .filter((n) => n.nodeType === 3)
+                .map((n) => n.textContent.trim())
+                .filter(Boolean)
+                .join(' ')
+                .slice(0, 60);
+            const visStr = isElementVisible(root) ? '' : ' [HIDDEN]';
+            outLines.push(`${indent}<${tag}${idStr}${cls}> (${root.offsetWidth}x${root.offsetHeight})${visStr}${attrs.length ? ' ' + attrs.join(' ') : ''}${directTxt ? ` text="${directTxt}"` : ''}`);
+            for (const ch of root.children) {
+                dumpTree(ch, depth + 1, maxDepth, outLines);
+            }
+        }
+
+        const lines = [
+            `=== MATHEDITPLUS DEEP LMS DOM DUMP (mode=${mode}) ===`,
+            `URL: ${location.href}`,
+            `Viewport: ${window.innerWidth}x${window.innerHeight} | DPR: ${window.devicePixelRatio || 1}`,
+            `Time: ${new Date().toLocaleString()}`
+        ];
+
+        lines.push('\n--- TABS & ACTIVE PANES ---');
+        document.querySelectorAll('.ant-tabs-tab').forEach((t, i) => {
+            lines.push(`[Tab ${i}] active=${t.getAttribute('aria-selected')} text="${(t.textContent || '').trim()}"`);
+        });
+
+        lines.push('\n--- VISIBLE FORM INPUTS / SELECTS ---');
+        Array.from(document.querySelectorAll('input, textarea, .ant-select')).forEach((el, idx) => {
+            if (el.closest('#mep-lms-hud, #lms-note-card')) return;
+            const vis = isElementVisible(el);
+            if (!vis && el.offsetWidth === 0) return;
+            const formItem = el.closest('.ant-form-item, .form-group, .ant-row');
+            const lbl = formItem ? (formItem.querySelector('.ant-form-item-label, label')?.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 50) : '';
+            const cls = typeof el.className === 'string' ? el.className.trim() : '';
+            const rKeys = Object.keys(el).filter((k) => k.startsWith('__react')).join(',');
+            lines.push(`[Field ${idx}] <${el.tagName.toLowerCase()}> type=${el.type || 'select'} vis=${vis} (${el.offsetWidth}x${el.offsetHeight}) label="${lbl}" ph="${el.placeholder || ''}" val="${(el.value || '').slice(0, 40)}" react=[${rKeys}] class="${cls}" | path="${cssPath(el)}"`);
+        });
+
+        lines.push('\n--- BUTTONS & ACTION LINKS ---');
+        Array.from(document.querySelectorAll('button, a')).forEach((b, idx) => {
+            if (b.closest('#mep-lms-hud, #lms-note-card')) return;
+            if (!isElementVisible(b)) return;
+            const txt = (b.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+            const cls = typeof b.className === 'string' ? b.className.trim() : '';
+            const href = b.getAttribute('href') || '';
+            const title = b.getAttribute('title') || '';
+            const aria = b.getAttribute('aria-label') || '';
+            const svgCls = (b.querySelector('svg, i')?.getAttribute('class') || '').toString().trim();
+            if (b.tagName === 'BUTTON' || href.includes('question') || /sửa|edit|cập nhật|tìm|lưu|chọn|hủy/i.test(`${txt} ${title} ${aria} ${svgCls}`)) {
+                lines.push(`[Act ${idx}] <${b.tagName.toLowerCase()}> (${b.offsetWidth}x${b.offsetHeight}) text="${txt}" title="${title}" aria="${aria}" href="${href}" icon="${svgCls}" class="${cls}" | path="${cssPath(b)}"`);
+            }
+        });
+
+        lines.push('\n--- QUILL EDITORS & REACTGRID ---');
+        document.querySelectorAll('.wrapper-quill, .ql-editor, .grid-editor, div.reactgrid, div.text-input-wrapper').forEach((el, idx) => {
+            const card = el.closest('.ant-card, .ant-form-item, .hints, .solutions, .col-md-12');
+            const head = card ? (card.querySelector('.ant-card-head-title, .ant-form-item-label, label')?.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60) : '';
+            lines.push(`[Editor ${idx}] vis=${isElementVisible(el)} (${el.offsetWidth}x${el.offsetHeight}) cardTitle="${head}" class="${(el.className || '').toString().trim()}" | path="${cssPath(el)}"`);
+        });
+
+        lines.push('\n--- SUBTREE STRUCTURE (SEARCH / TABLE / PANEL / EDIT MODAL) ---');
+        const visModals = getVisibleModalBodies();
+        const topModal = visModals.length > 0 ? visModals[visModals.length - 1] : null;
+        const roots = [
+            topModal,
+            document.querySelector('.question-bank-search'),
+            document.querySelector('table.tw-table'),
+            document.querySelector('div[id^="question-wrapper-id-"], div.question-panel')
+        ].filter(Boolean);
+        if (roots.length === 0 && document.querySelector('.content-manager-container')) {
+            roots.push(document.querySelector('.content-manager-container'));
+        }
+        for (const r of roots) {
+            const treeLines = [];
+            dumpTree(r, 0, 9, treeLines);
+            lines.push(...treeLines, '---');
+        }
+
+        lines.push('\n--- ACTION COLUMN HTML & LAST EDIT TRACE ---');
+        document.querySelectorAll('[title*="Cập nhật" i], [title*="Chỉnh sửa" i]').forEach((el, i) => {
+            lines.push(`[EditAction ${i}] vis=${isElementVisible(el)} outer=${(el.outerHTML || '').replace(/\s+/g, ' ').slice(0, 380)}`);
+        });
+        if (Array.isArray(window.__MEP_EDIT_TRACE) && window.__MEP_EDIT_TRACE.length > 0) {
+            lines.push('EditTrace: ' + JSON.stringify(window.__MEP_EDIT_TRACE, null, 2));
+        }
+
+        return { mode, dump: lines.join('\n') };
+    }
+
+    window.__MEP_LMS_API = {
+        searchQuestion,
+        prepareCapture,
+        scrollCaptureSlice,
+        finishCapture,
+        isEditFormOpen,
+        doOpenEdit,
+        waitAndFinishOpenEdit,
+        fillFormAndSubmitOnly,
+        finishPendingSave,
+        fillAlreadyOpenForm,
+        quickEdit,
+        fillAndSave,
+        collectDomDump
+    };
+})();

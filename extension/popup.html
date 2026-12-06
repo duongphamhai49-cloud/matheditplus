@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>MathEditPlus Bridge</title>
+<style>
+  /* ==========================================================================
+     MathEditPlus — Precision Workspace Stylesheet
+     Style: Corporate / Modern Minimalist
+     Theme: Light Blue Primary + Restrained Warm Yellow Accent (Light & Dark)
+     ========================================================================== */
+  :root {
+    --mep-lightblue: #54b3f8;
+    --mep-on-lightblue: #001d31;
+    --mep-lightblue-container: #e7f2ff;
+    --mep-on-lightblue-container: #003351;
+
+    --mep-yellow: #f7be1d;
+    --mep-on-yellow: #251a00;
+    --mep-yellow-container: #ffefd3;
+    --mep-on-yellow-container: #3f2e00;
+
+    --mep-success: #006c49;
+    --mep-on-success: #ffffff;
+    --mep-success-container: #beffdb;
+    --mep-on-success-container: #003824;
+
+    --mep-warning: #967200;
+    --mep-on-warning: #070707;
+    --mep-warning-container: #ffefd3;
+    --mep-on-warning-container: #3f2e00;
+
+    --mep-primary: #006398;
+    --mep-on-primary: #ffffff;
+    --mep-primary-container: #cce5ff;
+    --mep-on-primary-container: #001d31;
+
+    --mep-secondary: #3f4850;
+    --mep-on-secondary: #ffffff;
+    --mep-secondary-container: #e9f1fc;
+    --mep-on-secondary-container: #141c24;
+
+    --mep-error: #b91a24;
+    --mep-on-error: #ffffff;
+    --mep-error-container: #ffedeb;
+    --mep-on-error-container: #68000a;
+
+    --mep-background: #f4f8fc;
+    --mep-on-background: #141c24;
+    --mep-surface: #ffffff;
+    --mep-surface-lowest: #ffffff;
+    --mep-surface-low: #f3f7fc;
+    --mep-surface-container: #e9f1fc;
+    --mep-surface-high: #dfe8f5;
+    --mep-surface-highest: #d5e0ee;
+    --mep-on-surface: #141c24;
+    --mep-on-surface-variant: #3f4850;
+    --mep-outline: #707881;
+    --mep-outline-variant: #bfc7d2;
+
+    --mep-font-headline: "Mulish", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mep-font-body: "Radio Canada Big", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mep-font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --mep-space-xs: 4px;
+    --mep-space-sm: 8px;
+    --mep-space-md: 12px;
+
+    --mep-radius-sm: 6px;
+    --mep-radius-md: 8px;
+    --mep-radius-lg: 10px;
+    --mep-radius-full: 9999px;
+
+    --mep-duration-fast: 120ms;
+    --mep-ease-out: ease-out;
+    --mep-shadow-float: 0 8px 24px rgba(20, 28, 36, 0.08);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    width: 368px;
+    margin: 0;
+    padding: 0;
+    background-color: var(--mep-background);
+    color: var(--mep-on-surface);
+    font-family: var(--mep-font-body);
+    font-size: 12.5px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mep-header {
+    background-color: var(--mep-surface);
+    border-bottom: 1px solid var(--mep-outline-variant);
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mep-font-headline);
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--mep-on-surface);
+  }
+  .mep-ext-shell {
+    padding: var(--mep-space-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--mep-space-sm);
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 10px;
+    border-radius: var(--mep-radius-full);
+    font-size: 11px;
+    font-weight: 600;
+    background-color: var(--mep-error-container);
+    color: var(--mep-on-error-container);
+    border: 1px solid var(--mep-outline-variant);
+  }
+  .badge.ok {
+    background-color: var(--mep-success-container);
+    color: var(--mep-on-success-container);
+    border-color: transparent;
+  }
+  .badge.wait {
+    background-color: var(--mep-yellow-container);
+    color: var(--mep-on-yellow-container);
+    border-color: transparent;
+  }
+  .card {
+    background-color: var(--mep-surface-lowest);
+    border: 1px solid var(--mep-outline-variant);
+    border-radius: var(--mep-radius-lg);
+    padding: 10px 12px;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .row:last-child { margin-bottom: 0; }
+  .lbl { color: var(--mep-on-surface-variant); font-weight: 600; font-size: 11.5px; }
+  .val {
+    font-family: var(--mep-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: 11.5px;
+    max-width: 215px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--mep-on-surface);
+  }
+  input {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--mep-outline-variant);
+    border-radius: var(--mep-radius-md);
+    background-color: var(--mep-surface-low);
+    color: var(--mep-on-surface);
+    font-family: var(--mep-font-body);
+    font-size: 12px;
+    transition: border-color var(--mep-duration-fast) var(--mep-ease-out), box-shadow var(--mep-duration-fast) var(--mep-ease-out);
+  }
+  input:focus {
+    outline: none;
+    background-color: var(--mep-surface-lowest);
+    border-color: var(--mep-primary);
+    box-shadow: 0 0 0 2px rgba(0, 99, 152, 0.2);
+  }
+  .btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border-radius: var(--mep-radius-md);
+    border: 1px solid var(--mep-outline-variant);
+    background-color: var(--mep-surface-lowest);
+    color: var(--mep-on-surface);
+    font-family: var(--mep-font-body);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--mep-duration-fast) var(--mep-ease-out), border-color var(--mep-duration-fast) var(--mep-ease-out), opacity var(--mep-duration-fast) var(--mep-ease-out);
+  }
+  button:hover:not(:disabled) { border-color: var(--mep-lightblue); background-color: var(--mep-surface-low); }
+  button.primary {
+    background-color: var(--mep-lightblue-container);
+    color: var(--mep-on-lightblue-container);
+    border-color: var(--mep-outline-variant);
+  }
+  button.purple {
+    background-color: var(--mep-yellow-container);
+    color: var(--mep-on-yellow-container);
+    border-color: var(--mep-outline-variant);
+  }
+  button.emerald {
+    background-color: var(--mep-lightblue);
+    color: var(--mep-on-lightblue);
+    border-color: var(--mep-primary);
+    font-weight: 700;
+    grid-column: span 2;
+  }
+  button.emerald:hover:not(:disabled),
+  button.primary:hover:not(:disabled),
+  button.purple:hover:not(:disabled) { opacity: 0.9; }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  #msg { margin-top: 8px; font-size: 11.5px; font-weight: 600; min-height: 16px; color: var(--mep-on-surface-variant); }
+  #previewWrap { display: none; margin-top: 8px; text-align: center; }
+  #preview {
+    max-width: 100%;
+    max-height: 160px;
+    object-fit: contain;
+    border: 1px solid var(--mep-outline-variant);
+    border-radius: var(--mep-radius-sm);
+    background-color: var(--mep-surface-lowest);
+    cursor: zoom-in;
+  }
+  #zoomModal { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(11, 17, 23, 0.9); flex-direction: column; }
+  #zoomBar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    background-color: var(--mep-surface);
+    border-bottom: 1px solid var(--mep-outline-variant);
+  }
+  #zoomBar button { padding: 4px 8px; }
+  #zTabBtn { background-color: var(--mep-lightblue); color: var(--mep-on-lightblue); border-color: var(--mep-primary); }
+  #zCloseBtn { background-color: var(--mep-error-container); color: var(--mep-on-error-container); border-color: var(--mep-error); }
+  #zoomScroll { flex: 1; overflow: auto; padding: 10px; text-align: center; }
+  #zoomImg { background: #ffffff; max-width: 100%; height: auto; border-radius: var(--mep-radius-sm); }
+</style>
+</head>
+<body>
+  <div id="zoomModal">
+    <div id="zoomBar">
+      <div style="display:flex; gap:4px;">
+        <button id="zOutBtn" type="button">🔍-</button>
+        <button id="zResetBtn" type="button">100%</button>
+        <button id="zInBtn" type="button">🔍+</button>
+      </div>
+      <div style="display:flex; gap:4px;">
+        <button id="zTabBtn" type="button">↗️ Tab to</button>
+        <button id="zCloseBtn" type="button">✕</button>
+      </div>
+    </div>
+    <div id="zoomScroll"><img id="zoomImg" alt="Zoom"></div>
+  </div>
+
+  <div class="mep-header">
+    <div class="brand">
+      <img src="icons/icon48.png" width="20" height="20" alt="M+">
+      <span>MathEditPlus</span>
+    </div>
+    <span id="wsBadge" class="badge">● Mất kết nối</span>
+  </div>
+
+  <div class="mep-ext-shell">
+    <div class="card">
+      <div class="row"><span class="lbl">LMS:</span><span id="lmsInfo" class="val">Chưa thấy</span></div>
+      <div class="row"><span class="lbl">Gemini:</span><span id="gemInfo" class="val">Chưa thấy</span></div>
+      <div class="row"><span class="lbl">WS:</span><span id="wsUrlLbl" class="val">ws://127.0.0.1:5055/ws</span></div>
+    </div>
+
+    <div class="card">
+      <input id="testIdInput" type="text" placeholder="ID câu hỏi...">
+      <div class="btns">
+        <button id="openSidePanelBtn" class="emerald" type="button">📌 Side Panel</button>
+        <button id="testCapBtn" class="purple" type="button">🧪 Chụp thử</button>
+        <button id="dumpDomBtn" type="button">📋 Quét DOM</button>
+        <button id="openDashBtn" class="primary" type="button">✂️ Dashboard</button>
+        <button id="reconnectBtn" type="button">🔄 Kết nối</button>
+      </div>
+      <div id="msg"></div>
+      <div id="previewWrap">
+        <img id="preview" alt="LMS Capture Preview" title="Bấm để phóng to">
+        <div class="btns" style="margin-top:6px;">
+          <button id="zoomBtn" type="button">🔍 Phóng to</button>
+          <button id="openTabImgBtn" type="button">↗️ Mở tab to</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# MathEditPlus — Local data, backups, dumps, secrets, caches
+history/
+*_backups/
+dom_dump*.txt
+
+# Local secrets & environment
+config.local.json
+*.local.json
+.env
+.env.*
+*.secret*
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Logs, temp backups & OS/IDE artifacts
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
