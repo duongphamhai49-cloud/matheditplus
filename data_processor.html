@@ -817,6 +817,36 @@
         .dp-tikz-zoom { background-color: var(--mep-lightblue); color: var(--mep-on-lightblue); border-color: var(--mep-primary); padding: 4px 10px; font-size: 11.5px; }
         .dp-tikz-copyimg { background-color: var(--mep-yellow-container); color: var(--mep-on-yellow-container); padding: 4px 10px; font-size: 11.5px; }
         .tikz-err-pre { white-space: pre-wrap; word-break: break-word; color: var(--mep-on-error-container); background-color: var(--mep-error-container); border: 1px solid var(--mep-outline-variant); padding: 10px; border-radius: var(--mep-radius-sm); font-family: var(--mep-font-mono); font-size: 12px; max-height: 160px; overflow-y: auto; width: 100%; }
+        .dp-tikz-split-grid { display: block; width: 100%; }
+        .dp-tikz-split-grid.is-split {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 14px;
+            align-items: start;
+        }
+        @media (max-width: 780px) {
+            .dp-tikz-split-grid.is-split { grid-template-columns: 1fr; }
+        }
+        .dp-tikz-code-col { display: none; flex-direction: column; gap: 6px; min-width: 0; }
+        .dp-tikz-split-grid.is-split .dp-tikz-code-col { display: flex; }
+        .dp-tikz-img-col { min-width: 0; width: 100%; }
+        .dp-tikz-split-grid.is-split .dp-tikz-img-col { position: sticky; top: 72px; }
+        .dp-tikz-noscroll {
+            width: 100%;
+            min-height: 160px;
+            height: auto;
+            overflow-y: hidden !important;
+            resize: none !important;
+            font-family: var(--mep-font-mono);
+            font-size: 12.5px;
+            line-height: 1.55;
+            tab-size: 2;
+        }
+        .dp-tikz-edit-active {
+            background-color: var(--mep-primary) !important;
+            color: var(--mep-on-primary) !important;
+            border-color: var(--mep-primary) !important;
+        }
 
         .dp-backup-card {
             display: flex;
@@ -1694,9 +1724,50 @@
             }
         }
 
+        window._dpTikzStateMap = {};
+
+        function autoResizeDpTikzNoScroll(ta) {
+            if (!ta) return;
+            const savedY = window.scrollY;
+            ta.style.height = 'auto';
+            ta.style.height = Math.max(160, ta.scrollHeight + 6) + 'px';
+            window.scrollTo(0, savedY);
+        }
+
+        function buildDpTikzBodyHTML(index, state, payload = {}) {
+            if (state === 'loading') {
+                return `<div style="padding: 1.25rem; text-align: center; color: var(--text-secondary); font-size: 0.9rem;">Đang biên dịch mã LaTeX / TikZ thành hình ảnh PNG...</div>`;
+            }
+            if (state === 'ready') {
+                return `
+                    <div style="background: rgba(255,255,255,0.96); padding: 0.75rem; border-radius: 6px; display: flex; justify-content: center;">
+                        <img src="${payload.image}" onclick="copyTikzImageLocal(this, ${index}, event)" style="max-width: 100%; max-height: 380px; border-radius: 4px; cursor: pointer; object-fit: contain; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.01)'" onmouseout="this.style.transform='none'" title="Bấm vào đây để copy ảnh TikZ" alt="TikZ ${index}">
+                    </div>
+                `;
+            }
+            return `<pre class="tikz-err-pre">${escapeHtmlText(payload.error || 'Không thể biên dịch mã TikZ.')}</pre>`;
+        }
+
+        function syncDpFieldTikzPreview(index) {
+            const previewCol = document.getElementById(`tikz_field_preview_${index}`);
+            const fieldGrid = document.getElementById(`tikz_field_grid_${index}`);
+            if (!previewCol || !fieldGrid || !fieldGrid.classList.contains('is-split')) return;
+            const rec = window._dpTikzStateMap[index] || { state: 'loading', payload: {} };
+            const st = rec.state || 'loading';
+            const p = rec.payload || {};
+            const readyBtns = st === 'ready'
+                ? `<button type="button" class="btn-copy-header dp-tikz-zoom" onclick="openTikzModalLocal(${index}, event)">🔍 Phóng to</button><button type="button" class="btn-copy-header dp-tikz-copyimg" onclick="copyTikzImageLocal(this, ${index}, event)">📋 Copy Ảnh</button>`
+                : '';
+            previewCol.innerHTML = `<div class="dp-tikz-card" style="margin-bottom:0;padding:10px;"><div class="dp-tikz-hdr" style="margin-bottom:6px;"><span>📐 Xem trước</span><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn-copy-header dp-tikz-regen" onclick="reRenderTikzLocal(${index}, event)">🔄 Tạo lại</button>${readyBtns}</div></div>${buildDpTikzBodyHTML(index, st, p)}</div>`;
+        }
+
         function updateTikzCardUI(index, state, payload = {}) {
+            window._dpTikzStateMap[index] = { state, payload: payload || {} };
             const wrapper = document.getElementById(`tikz_box_${index}`);
-            if (!wrapper) return;
+            if (!wrapper) {
+                syncDpFieldTikzPreview(index);
+                return;
+            }
             const statusEl = document.getElementById(`tikz_status_${index}`);
             const bodyEl = document.getElementById(`tikz_body_${index}`);
             const zoomBtn = document.getElementById(`tikz_zoom_${index}`);
@@ -1706,27 +1777,20 @@
                 if (statusEl) { statusEl.style.color = 'var(--warning)'; statusEl.textContent = '⏳ Đang chuyển đổi...'; }
                 if (zoomBtn) zoomBtn.style.display = 'none';
                 if (copyBtn) copyBtn.style.display = 'none';
-                if (bodyEl) bodyEl.innerHTML = `<div style="padding: 1.25rem; text-align: center; color: var(--text-secondary); font-size: 0.9rem;">Đang biên dịch mã LaTeX / TikZ thành hình ảnh PNG...</div>`;
+                if (bodyEl) bodyEl.innerHTML = buildDpTikzBodyHTML(index, 'loading', payload);
             } else if (state === 'ready') {
                 const dimText = (payload.width && payload.height) ? ` (${payload.width}×${payload.height})` : '';
                 if (statusEl) { statusEl.style.color = 'var(--success)'; statusEl.textContent = `✅ Hoàn tất${dimText}`; }
                 if (zoomBtn) zoomBtn.style.display = 'inline-flex';
                 if (copyBtn) copyBtn.style.display = 'inline-flex';
-                if (bodyEl) {
-                    bodyEl.innerHTML = `
-                        <div style="background: rgba(255,255,255,0.96); padding: 0.75rem; border-radius: 6px; display: flex; justify-content: center;">
-                            <img src="${payload.image}" onclick="copyTikzImageLocal(this, ${index}, event)" style="max-width: 100%; max-height: 380px; border-radius: 4px; cursor: pointer; object-fit: contain; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.01)'" onmouseout="this.style.transform='none'" title="Bấm vào đây để copy ảnh TikZ" alt="TikZ ${index}">
-                        </div>
-                    `;
-                }
+                if (bodyEl) bodyEl.innerHTML = buildDpTikzBodyHTML(index, 'ready', payload);
             } else if (state === 'error') {
                 if (statusEl) { statusEl.style.color = 'var(--error)'; statusEl.textContent = '❌ Lỗi chuyển đổi'; }
                 if (zoomBtn) zoomBtn.style.display = 'none';
                 if (copyBtn) copyBtn.style.display = 'none';
-                if (bodyEl) {
-                    bodyEl.innerHTML = `<pre class="tikz-err-pre">${escapeHtmlText(payload.error || 'Không thể biên dịch mã TikZ.')}</pre>`;
-                }
+                if (bodyEl) bodyEl.innerHTML = buildDpTikzBodyHTML(index, 'error', payload);
             }
+            syncDpFieldTikzPreview(index);
         }
 
         function renderTikzForCard(index, rawCode, sessionId, forceRefresh = false) {
@@ -1797,9 +1861,58 @@
         }
 
         const _tikzEditTimers = {};
-        function onTikzCodeInputLocal(index, textareaEl) {
+        function toggleTikzSplitLocal(index, where, event) {
+            if (event) event.stopPropagation();
+            if (where === 'top') {
+                const grid = document.getElementById(`tikz_top_grid_${index}`);
+                const btn = document.getElementById(`tikz_edit_top_btn_${index}`);
+                const topTa = document.getElementById(`txt_${index}_tikz_top`);
+                const fieldTa = document.getElementById(`txt_${index}_tikz`);
+                if (!grid) return;
+                const active = !grid.classList.contains('is-split');
+                grid.classList.toggle('is-split', active);
+                if (btn) {
+                    btn.classList.toggle('dp-tikz-edit-active', active);
+                    btn.textContent = active ? '✓ Đóng sửa' : '✏️ Sửa';
+                }
+                if (active && topTa) {
+                    if (fieldTa) topTa.value = fieldTa.value;
+                    autoResizeDpTikzNoScroll(topTa);
+                    topTa.focus();
+                }
+            } else {
+                const cid = document.getElementById(`container_${index}_tikz`);
+                const grid = document.getElementById(`tikz_field_grid_${index}`);
+                const previewCol = document.getElementById(`tikz_field_preview_${index}`);
+                const btn = document.getElementById(`tikz_edit_field_btn_${index}`);
+                const fieldTa = document.getElementById(`txt_${index}_tikz`);
+                if (!grid || !previewCol) return;
+                const active = !grid.classList.contains('is-split');
+                if (active && cid) cid.style.display = 'block';
+                grid.classList.toggle('is-split', active);
+                previewCol.style.display = active ? 'block' : 'none';
+                if (btn) {
+                    btn.classList.toggle('dp-tikz-edit-active', active);
+                    btn.textContent = active ? '✓ Đóng sửa' : '✏️ Sửa';
+                }
+                if (active) {
+                    syncDpFieldTikzPreview(index);
+                    if (fieldTa) {
+                        autoResizeDpTikzNoScroll(fieldTa);
+                        fieldTa.focus();
+                    }
+                }
+            }
+        }
+
+        function onTikzCodeInputLocal(index, textareaEl, source = 'field') {
             if (!textareaEl) return;
-            autoResize(textareaEl);
+            autoResizeDpTikzNoScroll(textareaEl);
+            const twin = document.getElementById(source === 'top' ? `txt_${index}_tikz` : `txt_${index}_tikz_top`);
+            if (twin && twin !== textareaEl) {
+                twin.value = textareaEl.value;
+                if (twin.offsetParent !== null) autoResizeDpTikzNoScroll(twin);
+            }
             if (window.allParsedData[index]) {
                 window.allParsedData[index].tikz_latex = textareaEl.value;
                 window.allParsedData[index].tikz_image = '';
@@ -1808,13 +1921,17 @@
             const sid = window._tikzSessionId;
             _tikzEditTimers[index] = setTimeout(() => {
                 renderTikzForCard(index, textareaEl.value, sid, false);
-            }, 450);
+            }, 420);
         }
 
         function reRenderTikzLocal(index, event) {
             if (event) event.stopPropagation();
+            const topGrid = document.getElementById(`tikz_top_grid_${index}`);
+            const topTa = document.getElementById(`txt_${index}_tikz_top`);
             const ta = document.getElementById(`txt_${index}_tikz`);
-            const code = ta ? ta.value : (window.allParsedData[index] ? window.allParsedData[index].tikz_latex : '');
+            const code = (topGrid && topGrid.classList.contains('is-split') && topTa)
+                ? topTa.value
+                : (ta ? ta.value : (window.allParsedData[index] ? window.allParsedData[index].tikz_latex : ''));
             if (!code || !code.trim()) return;
             if (window.allParsedData[index]) {
                 window.allParsedData[index].tikz_latex = code;
@@ -2328,13 +2445,25 @@
                             <span>📐 TikZ</span>
                             <span id="tikz_status_${validIndex}" style="font-size: 0.76rem; color: var(--warning);">⏳ Đang chờ...</span>
                         </div>
-                        <div style="display: flex; gap: 0.4rem; align-items: center;">
+                        <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
+                            <button id="tikz_edit_top_btn_${validIndex}" type="button" class="btn-copy-header dp-tikz-regen" onclick="toggleTikzSplitLocal(${validIndex}, 'top', event)">✏️ Sửa</button>
                             <button type="button" class="btn-copy-header dp-tikz-regen" onclick="reRenderTikzLocal(${validIndex}, event)">🔄 Tạo lại</button>
                             <button id="tikz_zoom_${validIndex}" type="button" class="btn-copy-header dp-tikz-zoom" onclick="openTikzModalLocal(${validIndex}, event)" style="display: none;">🔍 Phóng to</button>
                             <button id="tikz_copy_img_${validIndex}" type="button" class="btn-copy-header dp-tikz-copyimg" onclick="copyTikzImageLocal(this, ${validIndex}, event)" style="display: none;">📋 Copy Ảnh</button>
                         </div>
                     </div>
-                    <div id="tikz_body_${validIndex}" style="width: 100%;"></div>
+                    <div id="tikz_top_grid_${validIndex}" class="dp-tikz-split-grid">
+                        <div class="dp-tikz-code-col">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                                <span style="font-size: 12px; font-weight: 700; color: var(--mep-on-surface-variant);">Mã LaTeX / TikZ</span>
+                                <button type="button" class="btn-copy-header dp-tikz-regen" onclick="copyValue(this, 'txt_${validIndex}_tikz_top')">📋 Mã</button>
+                            </div>
+                            <textarea id="txt_${validIndex}_tikz_top" class="dp-tikz-noscroll" spellcheck="false" oninput="onTikzCodeInputLocal(${validIndex}, this, 'top')">${escapeHtmlText(parsed.tikzLatex)}</textarea>
+                        </div>
+                        <div class="dp-tikz-img-col">
+                            <div id="tikz_body_${validIndex}" style="width: 100%;"></div>
+                        </div>
+                    </div>
                 </div>` : '';
                 const isSuccess = entry.status.toLowerCase().includes('thành công');
 
@@ -3707,24 +3836,51 @@
                 const textId = `txt_${index}_${idSuffix}`;
                 const containerId = `container_${index}_${idSuffix}`;
 
-                textHtml += `
-                    <div class="field-group">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <label>${label}</label>
-                            <div style="display: flex; gap: 6px; align-items: center;">
-                                <button class="btn-copy-header" style="padding: 4px 7px;" onclick="toggleSingle(this, '${containerId}', '${textId}')" title="Mở rộng / Thu gọn">
-                                    <svg style="transition: transform 0.25s ease;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                                </button>
-                                <button class="btn-colored-copy ${btnCls}" style="font-size: 12px; padding: 4px 10px;" onclick="copyValue(this, '${textId}')" title="Copy ${label}">
-                                    ${btnLabel}
-                                </button>
+                if (idSuffix === 'tikz') {
+                    textHtml += `
+                        <div class="field-group">
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                                <label>${label}</label>
+                                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                    <button id="tikz_edit_field_btn_${index}" type="button" class="btn-colored-copy mep-btn-blue-soft" style="font-size: 12px; padding: 4px 10px;" onclick="toggleTikzSplitLocal(${index}, 'field', event)">✏️ Sửa</button>
+                                    <button class="btn-copy-header" style="padding: 4px 7px;" onclick="toggleSingle(this, '${containerId}', '${textId}')" title="Mở rộng / Thu gọn">
+                                        <svg style="transition: transform 0.25s ease;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                    </button>
+                                    <button class="btn-colored-copy ${btnCls}" style="font-size: 12px; padding: 4px 10px;" onclick="copyValue(this, '${textId}')" title="Copy ${label}">
+                                        ${btnLabel}
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="${containerId}" style="display: none; margin-top: 8px;">
+                                <div id="tikz_field_grid_${index}" class="dp-tikz-split-grid">
+                                    <div style="min-width: 0; width: 100%;">
+                                        <textarea id="${textId}" class="dp-tikz-noscroll" spellcheck="false" oninput="onTikzCodeInputLocal(${index}, this, 'field')">${escapeHtmlText(value)}</textarea>
+                                    </div>
+                                    <div id="tikz_field_preview_${index}" class="dp-tikz-img-col" style="display: none;"></div>
+                                </div>
                             </div>
                         </div>
-                        <div id="${containerId}" style="display: none; margin-top: 8px;">
-                            <textarea id="${textId}" ${idSuffix === 'tikz' ? '' : 'readonly '}oninput="${idSuffix === 'tikz' ? `onTikzCodeInputLocal(${index}, this)` : 'autoResize(this)'}">${escapeHtmlText(value)}</textarea>
+                    `;
+                } else {
+                    textHtml += `
+                        <div class="field-group">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <label>${label}</label>
+                                <div style="display: flex; gap: 6px; align-items: center;">
+                                    <button class="btn-copy-header" style="padding: 4px 7px;" onclick="toggleSingle(this, '${containerId}', '${textId}')" title="Mở rộng / Thu gọn">
+                                        <svg style="transition: transform 0.25s ease;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                    </button>
+                                    <button class="btn-colored-copy ${btnCls}" style="font-size: 12px; padding: 4px 10px;" onclick="copyValue(this, '${textId}')" title="Copy ${label}">
+                                        ${btnLabel}
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="${containerId}" style="display: none; margin-top: 8px;">
+                                <textarea id="${textId}" readonly oninput="autoResize(this)">${escapeHtmlText(value)}</textarea>
+                            </div>
                         </div>
-                    </div>
-                `;
+                    `;
+                }
 
                 btnHtml += `
                     <button class="btn-colored-copy ${btnCls}" 

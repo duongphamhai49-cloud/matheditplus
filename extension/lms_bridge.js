@@ -1,7 +1,7 @@
 (() => {
     'use strict';
 
-    const BRIDGE_VERSION = '20261206_v9';
+    const BRIDGE_VERSION = '20261206_v10';
     if (window.__MEP_LMS_VERSION__ === BRIDGE_VERSION && window.__MEP_LMS_API) return;
     window.__MEP_LMS_BRIDGE__ = true;
     window.__MEP_LMS_VERSION__ = BRIDGE_VERSION;
@@ -191,6 +191,42 @@
 
     function setReactValue(element, value) {
         setSearchReactInputValue(element, value);
+    }
+
+    // Inline editor value setter WITHOUT premature blur (matches AutoFill V2 order: value -> input/change -> Enter -> blur)
+    function setInlineEditValue(element, value) {
+        if (!element) return;
+        const lastValue = element.value || '';
+        try { element.focus({ preventScroll: true }); } catch (_) { try { element.focus(); } catch (__) {} }
+        try { if (typeof element.select === 'function') element.select(); } catch (_) {}
+
+        const proto = element.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+        const nativeSetter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+        if (nativeSetter) {
+            try { nativeSetter.call(element, value); } catch (_) { element.value = value; }
+        } else {
+            element.value = value;
+        }
+
+        try {
+            const tracker = element._valueTracker;
+            if (tracker) tracker.setValue(lastValue === value ? lastValue + '\u200B' : lastValue);
+        } catch (_) {}
+
+        try {
+            element.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: value }));
+        } catch (_) {
+            element.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        element.dispatchEvent(new Event('change', { bubbles: true }));
+
+        try {
+            const propsKey = Object.keys(element).find((k) => k.startsWith('__reactProps$') || k.startsWith('__reactEventHandlers$'));
+            const rProps = propsKey ? element[propsKey] : null;
+            if (rProps && typeof rProps.onChange === 'function') {
+                rProps.onChange({ target: element, currentTarget: element, type: 'change', bubbles: true });
+            }
+        } catch (_) {}
     }
 
     async function closeAnyOpenEditModal() {
@@ -1467,16 +1503,98 @@
         }
     }
 
+    const NON_ANSWER_INPUT_VALS = new Set([
+        'editing', 'completed_editing', 'approved', 'rejected', 'approve',
+        'learn', 'exam', 'survey', 'video'
+    ]);
+
+    function isAnswerChoiceControlInput(inp) {
+        if (!inp) return false;
+        if (inp.closest('.ant-table-selection, table.tw-table, .question-bank-search, .ant-comment-content, .hints, .solutions, .ant-radio-group-outline')) {
+            return false;
+        }
+        const v = String(inp.value || '').trim().toLowerCase();
+        if (v && NON_ANSWER_INPUT_VALS.has(v)) return false;
+        return true;
+    }
+
+    function findMultipleChoiceOptionWrappers(container) {
+        const cards = Array.from(container.querySelectorAll('div.ant-card.ant-card-bordered.ant-card-small, div.ant-card-small, div.ant-card'))
+            .filter((c) => !c.closest('.hints, .solutions, .ant-comment-content, .question-bank-search'));
+        const optionKw = ['đáp án', 'phương án', 'lựa chọn', 'câu trả lời', 'answer', 'choice'];
+
+        for (const card of cards) {
+            const ws = Array.from(card.querySelectorAll('div.text-input-wrapper.cursor-pointer.d-flex, div.text-input-wrapper'))
+                .filter((w) => !w.closest('.hints, .solutions, .ant-comment-content, .question-bank-search'));
+            if (ws.length >= 4) return ws.slice(0, 4);
+        }
+        for (const card of cards) {
+            const headTxt = (card.querySelector('.ant-card-head, .ant-card-head-title')?.textContent || '').trim().toLowerCase();
+            if (headTxt && optionKw.some((kw) => headTxt.includes(kw))) {
+                const ws = Array.from(card.querySelectorAll('div.text-input-wrapper.cursor-pointer.d-flex, div.text-input-wrapper'));
+                if (ws.length >= 2) return ws;
+            }
+        }
+        const fallback = Array.from(container.querySelectorAll('div.text-input-wrapper.cursor-pointer.d-flex'))
+            .filter((w) => !w.closest('.hints, .solutions, .ant-comment-content, .question-bank-search'));
+        if (fallback.length > 4) {
+            const withChoice = fallback.filter((w) => {
+                const row = w.closest('.row, .d-flex, .ant-row, .ant-form-item, .mc-option-row') || w.parentElement;
+                return !!(row && row.querySelector('input.ant-checkbox-input, input.ant-radio-input'));
+            });
+            if (withChoice.length >= 4) return withChoice.slice(0, 4);
+        }
+        return fallback;
+    }
+
+    function findMultipleChoiceAnswerInputs(container) {
+        const cardBodies = Array.from(container.querySelectorAll('.ant-card-bordered.ant-card-small > .ant-card-body, .ant-card-small > .ant-card-body, .ant-card > .ant-card-body'))
+            .filter((b) => !b.closest('.hints, .solutions, .ant-comment-content, .question-bank-search'));
+        for (const body of cardBodies) {
+            const inps = Array.from(body.querySelectorAll('input.ant-checkbox-input, input.ant-radio-input')).filter(isAnswerChoiceControlInput);
+            if (inps.length >= 4) return inps.slice(0, 4);
+        }
+        const byRow = [];
+        container.querySelectorAll('.col-md-9.flex-item.p-r-15').forEach((opt) => {
+            const row = opt.closest('.row, .d-flex, [class*="flex"], .mc-option-row') || opt.parentElement;
+            const inp = row && row.querySelector('input.ant-checkbox-input, input.ant-radio-input');
+            if (inp && isAnswerChoiceControlInput(inp)) byRow.push(inp);
+        });
+        if (byRow.length >= 4) return byRow.slice(0, 4);
+
+        const wrappers = findMultipleChoiceOptionWrappers(container);
+        if (wrappers.length >= 4) {
+            const byWrap = [];
+            wrappers.forEach((w) => {
+                let cur = w.parentElement;
+                for (let d = 0; d < 4 && cur && cur !== container; d++) {
+                    const inp = cur.querySelector('input.ant-checkbox-input, input.ant-radio-input');
+                    if (inp && isAnswerChoiceControlInput(inp) && !byWrap.includes(inp)) {
+                        byWrap.push(inp);
+                        break;
+                    }
+                    cur = cur.parentElement;
+                }
+            });
+            if (byWrap.length >= 4) return byWrap.slice(0, 4);
+        }
+
+        const allInputs = Array.from(container.querySelectorAll('input.ant-checkbox-input, input.ant-radio-input')).filter(isAnswerChoiceControlInput);
+        return allInputs.length >= 4 ? allInputs.slice(0, 4) : allInputs;
+    }
+
     async function fillMultipleChoiceOptions(options, container) {
         const optionContainers = container.querySelectorAll('.col-md-9.flex-item.p-r-15');
         let filledCount = 0;
         if (optionContainers.length >= 4) {
             for (let i = 0; i < Math.min(4, options.length); i++) {
-                const editor = optionContainers[i].querySelector('.ql-editor');
-                if (editor && options[i]) {
+                if (!options[i]) continue;
+                const qWrap = optionContainers[i].querySelector('.wrapper-quill') || optionContainers[i];
+                const editor = await activateAndFindEditor(qWrap) || optionContainers[i].querySelector('.ql-editor');
+                if (editor) {
                     await insertIntoQuill(editor, options[i]);
                     filledCount++;
-                    await sleep(25);
+                    await sleep(45);
                 }
             }
         }
@@ -1486,145 +1604,181 @@
                 if (allEditors[1 + i] && options[i]) {
                     await insertIntoQuill(allEditors[1 + i], options[i]);
                     filledCount++;
-                    await sleep(25);
+                    await sleep(45);
                 }
             }
         }
+        return filledCount;
     }
 
-    async function fillMultipleChoiceOptionsTextInput(options, container) {
-        if (container.querySelectorAll('.col-md-9.flex-item.p-r-15 .ql-editor').length >= 4) return;
-        const optionCard = container.querySelector('div.ant-card.ant-card-bordered.ant-card-small, div.ant-card-small, div.ant-card');
-        let wrappers = optionCard
-            ? Array.from(optionCard.querySelectorAll('div.text-input-wrapper.cursor-pointer.d-flex'))
-            : [];
-        if (wrappers.length === 0) {
-            wrappers = Array.from(container.querySelectorAll('div.text-input-wrapper.cursor-pointer.d-flex'));
-        }
-        if (wrappers.length < 1) return;
+    async function fillMultipleChoiceOptionsTextInput(options, container, quillFilledCount = 0) {
+        if (quillFilledCount >= 4) return 0;
+        const wrappers = findMultipleChoiceOptionWrappers(container);
+        if (wrappers.length < 1) return 0;
 
-        for (let i = 0; i < Math.min(wrappers.length, options.length); i++) {
+        let filledCount = 0;
+        for (let i = 0; i < Math.min(4, wrappers.length, options.length); i++) {
             if (!options[i]) continue;
             const wrapper = wrappers[i];
             const searchArea = wrapper.closest('.ant-form-item-control') || wrapper.closest('.ant-form-item-control-wrapper') || wrapper.parentElement || wrapper;
-            let input = searchArea.querySelector('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea');
+            const inputSel = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea';
+            let input = searchArea.querySelector(inputSel);
             if (!input) {
-                const clickTarget = wrapper.querySelector('div.display-html-wrapper') || wrapper;
+                const clickTarget = wrapper.querySelector('div.display-html-wrapper, .content-display') || wrapper;
+                try { clickTarget.scrollIntoView({ behavior: 'instant', block: 'nearest' }); } catch (_) {}
                 simulateClick(clickTarget);
                 try { clickTarget.click(); } catch (_) {}
-                for (let attempt = 0; attempt < 14; attempt++) {
-                    await sleep(35);
-                    input = searchArea.querySelector('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea');
+                await sleep(80);
+                for (let attempt = 0; attempt < 12; attempt++) {
+                    input = searchArea.querySelector(inputSel);
+                    if (!input) {
+                        const focused = document.activeElement;
+                        if (focused && searchArea.contains(focused) && (focused.tagName === 'INPUT' || focused.tagName === 'TEXTAREA') && focused.type !== 'checkbox' && focused.type !== 'radio' && focused.type !== 'hidden') {
+                            input = focused;
+                        }
+                    }
                     if (input) break;
+                    await sleep(45);
                 }
             }
+
+            let filled = false;
             if (input) {
-                input.focus();
-                input.select();
-                setReactValue(input, options[i]);
-                await sleep(25);
-                input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
-                input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
-                await sleep(25);
-                input.blur();
-                await sleep(30);
+                setInlineEditValue(input, options[i]);
+                await sleep(80);
+                input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+                input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+                await sleep(80);
+                try { input.blur(); } catch (_) {}
+                await sleep(80);
+                filled = true;
             } else {
-                const editable = wrapper.querySelector('[contenteditable="true"]');
+                const editable = searchArea.querySelector('[contenteditable="true"]:not(.ql-editor)') || wrapper.querySelector('[contenteditable="true"]:not(.ql-editor)');
                 if (editable) {
-                    editable.focus();
+                    try { editable.focus({ preventScroll: true }); } catch (_) { try { editable.focus(); } catch (__) {} }
                     editable.textContent = '';
-                    document.execCommand('insertText', false, options[i]);
-                    editable.dispatchEvent(new Event('input', { bubbles: true }));
-                    await sleep(35);
-                    editable.blur();
+                    let okIns = false;
+                    try { okIns = !!document.execCommand('insertText', false, options[i]); } catch (_) {}
+                    if (!okIns || !(editable.textContent || '').trim()) {
+                        editable.textContent = options[i];
+                    }
+                    try {
+                        editable.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: options[i] }));
+                    } catch (_) {
+                        editable.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                    editable.dispatchEvent(new Event('change', { bubbles: true }));
+                    await sleep(80);
+                    try { editable.blur(); } catch (_) {}
+                    filled = true;
                 } else {
-                    const ql = wrapper.querySelector('.ql-editor');
-                    if (ql) await insertIntoQuill(ql, options[i]);
+                    const ql = searchArea.querySelector('.ql-editor') || wrapper.querySelector('.ql-editor');
+                    if (ql) {
+                        await insertIntoQuill(ql, options[i]);
+                        filled = true;
+                    }
                 }
             }
+            if (filled) filledCount++;
+
+            const outsideEl = container.querySelector('.ant-card-head, .ant-modal-header, .wrapper-quill') || document.body;
+            try { outsideEl.click(); } catch (_) {}
+            await sleep(80);
         }
+        return filledCount;
+    }
+
+    function parseCorrectOptionIndices(correctAnswer) {
+        if (!correctAnswer) return [];
+        if (Array.isArray(correctAnswer)) {
+            return correctAnswer.map((x) => parseInt(x, 10) - 1).filter((idx) => !isNaN(idx) && idx >= 0 && idx <= 3);
+        }
+        const idx = parseInt(correctAnswer, 10) - 1;
+        return (!isNaN(idx) && idx >= 0 && idx <= 3) ? [idx] : [];
     }
 
     async function tickMultipleChoiceAnswer(correctAnswer, container) {
         if (!correctAnswer || !container) return;
-        let correctIndices = [];
-        if (Array.isArray(correctAnswer)) {
-            correctIndices = correctAnswer.map((x) => parseInt(x, 10) - 1).filter((idx) => !isNaN(idx) && idx >= 0 && idx <= 3);
-        } else {
-            const idx = parseInt(correctAnswer, 10) - 1;
-            if (!isNaN(idx) && idx >= 0 && idx <= 3) correctIndices = [idx];
-        }
+        const correctIndices = parseCorrectOptionIndices(correctAnswer);
         if (correctIndices.length === 0) return;
 
-        let inputs = [];
-        const answersCardBody = container.querySelector('.ant-card-bordered.ant-card-small > .ant-card-body, .ant-card-small > .ant-card-body');
-        if (answersCardBody) {
-            inputs = Array.from(answersCardBody.querySelectorAll('input.ant-checkbox-input, input.ant-radio-input'));
-        }
-        if (inputs.length < 4) {
-            inputs = [];
-            container.querySelectorAll('.col-md-9.flex-item.p-r-15').forEach((opt) => {
-                const row = opt.closest('.row, .d-flex, [class*="flex"], .mc-option-row') || opt.parentElement;
-                const inp = row && row.querySelector('input.ant-checkbox-input, input.ant-radio-input');
-                if (inp) inputs.push(inp);
-            });
-        }
-        if (inputs.length < 4) {
-            const allInputs = Array.from(container.querySelectorAll('input.ant-checkbox-input, input.ant-radio-input')).filter((el) => !el.closest('.ant-table-selection'));
-            inputs = allInputs.slice(-4);
-        }
+        const inputs = findMultipleChoiceAnswerInputs(container);
         for (let i = 0; i < Math.min(4, inputs.length); i++) {
             const shouldCheck = correctIndices.includes(i);
             if (inputs[i].checked !== shouldCheck) {
                 const lbl = inputs[i].closest('label');
                 if (lbl) lbl.click();
                 else inputs[i].click();
-                await sleep(20);
+                await sleep(50);
+                if (inputs[i].checked !== shouldCheck) {
+                    simulateClick(lbl || inputs[i]);
+                    await sleep(40);
+                }
             }
         }
     }
 
-    async function fillTrueFalseAssertions(options, container) {
-        let targetContainer = container;
-        if (targetContainer === document) {
+    function getActiveFormGridScope(container) {
+        if (!container || container === document) {
             const grids = document.querySelectorAll('.grid-editor');
-            if (grids.length > 0) targetContainer = grids[grids.length - 1];
+            return grids.length > 0 ? grids[grids.length - 1] : document;
         }
-        let dataCells = Array.from(targetContainer.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="0"], div.reactgrid div[data-cell-colidx="0"]'));
+        const formGrid = container.querySelector('form .grid-editor');
+        if (formGrid) return formGrid;
+        const grids = container.querySelectorAll('.grid-editor');
+        return grids.length > 0 ? grids[grids.length - 1] : container;
+    }
+
+    function getTrueFalseDataCells(gridScope) {
+        let dataCells = Array.from(gridScope.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="0"], div.reactgrid div[data-cell-colidx="0"]'));
         if (dataCells.length > 4) {
             const firstTxt = (dataCells[0].textContent || '').trim().toLowerCase();
             if (firstTxt.includes('khẳng định') || firstTxt === '' || firstTxt.includes('nội dung')) {
                 dataCells = dataCells.slice(1);
             }
         }
+        return dataCells;
+    }
+
+    async function fillTrueFalseAssertions(options, container) {
+        const targetContainer = getActiveFormGridScope(container);
+        const dataCells = getTrueFalseDataCells(targetContainer);
         const findCellEditor = () => targetContainer.querySelector('div.rg-celleditor.rg-text-celleditor input, div.rg-celleditor input')
             || document.querySelector('div.rg-celleditor.rg-text-celleditor input, div.rg-celleditor input');
         for (let i = 0; i < Math.min(4, dataCells.length, options.length); i++) {
             if (!options[i]) continue;
+            try { dataCells[i].scrollIntoView({ behavior: 'instant', block: 'nearest' }); } catch (_) {}
             simulateDoubleClick(dataCells[i]);
+            await sleep(70);
             let editInput = findCellEditor();
             for (let t = 0; t < 12 && !editInput; t++) {
-                await sleep(25);
+                await sleep(30);
                 editInput = findCellEditor();
             }
             if (editInput) {
-                editInput.focus();
-                editInput.select();
-                setReactValue(editInput, options[i]);
-                await sleep(25);
-                editInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
-                for (let c = 0; c < 8 && findCellEditor(); c++) {
-                    await sleep(25);
+                setInlineEditValue(editInput, options[i]);
+                await sleep(70);
+                editInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+                editInput.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+                for (let c = 0; c < 10 && findCellEditor(); c++) {
+                    await sleep(30);
                 }
+                await sleep(40);
+            } else {
+                try { document.body.click(); } catch (_) {}
+                await sleep(60);
             }
         }
-        (targetContainer.querySelector('.wrapper-quill') || document.body).click();
+        const outsideEl = (container && container !== document ? container.querySelector('.ant-card-head, .wrapper-quill') : null) || document.body;
+        try { outsideEl.click(); } catch (_) {}
+        await sleep(50);
     }
 
     async function tickTrueFalseAnswers(correctAnswers, container) {
         if (!Array.isArray(correctAnswers) || correctAnswers.length !== 4 || !container) return;
-        const trueInputs = Array.from(container.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="1"] input, div.reactgrid div[data-cell-colidx="1"] input'));
-        const falseInputs = Array.from(container.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="2"] input, div.reactgrid div[data-cell-colidx="2"] input'));
+        const gridScope = getActiveFormGridScope(container);
+        const trueInputs = Array.from(gridScope.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="1"] input, div.reactgrid div[data-cell-colidx="1"] input'));
+        const falseInputs = Array.from(gridScope.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="2"] input, div.reactgrid div[data-cell-colidx="2"] input'));
         if (trueInputs.length >= 4 && falseInputs.length >= 4) {
             const trs = trueInputs.slice(-4);
             const fls = falseInputs.slice(-4);
@@ -1634,8 +1788,31 @@
                     const lbl = target.closest('label');
                     if (lbl) lbl.click();
                     else target.click();
-                    await sleep(20);
+                    await sleep(45);
+                    if (!target.checked) {
+                        simulateClick(lbl || target);
+                        await sleep(35);
+                    }
                 }
+            }
+            return;
+        }
+        const radioGroups = {};
+        gridScope.querySelectorAll('div.rg-pane-center-middle input[type="radio"], div.reactgrid input[type="radio"]').forEach((r) => {
+            if (r.name) {
+                if (!radioGroups[r.name]) radioGroups[r.name] = [];
+                radioGroups[r.name].push(r);
+            }
+        });
+        const relevant = Object.keys(radioGroups).filter((n) => radioGroups[n].length === 2).slice(-4);
+        for (let i = 0; i < Math.min(4, relevant.length); i++) {
+            const pair = radioGroups[relevant[i]];
+            const target = pair && pair[correctAnswers[i] ? 0 : 1];
+            if (target && !target.checked) {
+                const lbl = target.closest('label');
+                if (lbl) lbl.click();
+                else target.click();
+                await sleep(45);
             }
         }
     }
@@ -1713,6 +1890,57 @@
             if (c.requiredText && !hasText) {
                 throw new Error(`Ô '${c.field}' chưa có nội dung văn bản sau khi điền!`);
             }
+            if (c.field === 'debai' && typeCode === 'DIEN_DAPAN' && payload.debai && payload.debai.includes('__') && !(ed.textContent || '').includes('__')) {
+                await insertIntoQuill(ed, payload.debai, { imagePosition: 'end' });
+                await sleep(35);
+            }
+        }
+
+        const hasOptions = Array.isArray(payload.options) && payload.options.length === 4;
+        if (typeCode === 'TRAC_NGHIEM' && hasOptions) {
+            const qOpts = container.querySelectorAll('.col-md-9.flex-item.p-r-15');
+            const wOpts = findMultipleChoiceOptionWrappers(container);
+            let needOptRetry = false;
+            if (qOpts.length >= 4) {
+                for (let i = 0; i < 4; i++) {
+                    if (payload.options[i] && !(qOpts[i].textContent || '').trim()) { needOptRetry = true; break; }
+                }
+            } else if (wOpts.length >= 4) {
+                for (let i = 0; i < 4; i++) {
+                    const rawDomTxt = (wOpts[i].textContent || '').trim();
+                    const inpVal = (wOpts[i].querySelector('input, textarea')?.value || '').trim();
+                    if (payload.options[i] && !rawDomTxt && !inpVal) { needOptRetry = true; break; }
+                }
+            }
+            if (needOptRetry) {
+                const qf = await fillMultipleChoiceOptions(payload.options, container);
+                await fillMultipleChoiceOptionsTextInput(payload.options, container, qf);
+                await sleep(50);
+            }
+            if (payload.correct_answer) {
+                const ansInps = findMultipleChoiceAnswerInputs(container);
+                const idxs = parseCorrectOptionIndices(payload.correct_answer);
+                if (ansInps.length >= 4 && idxs.length > 0) {
+                    const mismatch = [0, 1, 2, 3].some((i) => ansInps[i].checked !== idxs.includes(i));
+                    if (mismatch) {
+                        await tickMultipleChoiceAnswer(payload.correct_answer, container);
+                        await sleep(40);
+                    }
+                }
+            }
+        } else if (typeCode === 'DUNG_SAI' && hasOptions) {
+            const gridScope = getActiveFormGridScope(container);
+            const cells = getTrueFalseDataCells(gridScope);
+            if (cells.length >= 4) {
+                const emptyCell = [0, 1, 2, 3].some((i) => payload.options[i] && !(cells[i].textContent || '').trim());
+                if (emptyCell) {
+                    await fillTrueFalseAssertions(payload.options, container);
+                    await sleep(50);
+                }
+            }
+            if (Array.isArray(payload.correct_answer) && payload.correct_answer.length === 4) {
+                await tickTrueFalseAnswers(payload.correct_answer, container);
+            }
         }
     }
 
@@ -1723,8 +1951,8 @@
 
         await fillMainFields(payload, isFinalRun, container);
         if (typeCode === 'TRAC_NGHIEM' && hasOptions) {
-            await fillMultipleChoiceOptions(payload.options, container);
-            await fillMultipleChoiceOptionsTextInput(payload.options, container);
+            const qFilled = await fillMultipleChoiceOptions(payload.options, container);
+            await fillMultipleChoiceOptionsTextInput(payload.options, container, qFilled);
             if (payload.correct_answer) await tickMultipleChoiceAnswer(payload.correct_answer, container);
         } else if (typeCode === 'DUNG_SAI' && hasOptions) {
             await fillTrueFalseAssertions(payload.options, container);
