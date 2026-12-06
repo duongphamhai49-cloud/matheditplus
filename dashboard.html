@@ -731,12 +731,12 @@
     <div id="imageModal" onclick="closeImageModal()" style="display: none; position: fixed; inset: 0; background: rgba(11,17,23,0.9); z-index: 99998; flex-direction: column; cursor: zoom-out;">
         <div onclick="event.stopPropagation()" style="display:flex; justify-content:space-between; align-items:center; padding: 10px 20px; background: var(--mep-surface); border-bottom: 1px solid var(--mep-outline-variant);">
             <div style="display:flex; gap:8px; align-items:center;">
-                <button type="button" class="mep-btn" onclick="adjustModalZoom(-0.35)">🔍-</button>
+                <button type="button" class="mep-btn" onclick="adjustModalZoom(-0.35)" title="Thu nhỏ">−</button>
                 <button type="button" class="mep-btn" onclick="setModalZoom(1)">100%</button>
-                <button type="button" class="mep-btn" onclick="adjustModalZoom(0.35)">🔍+</button>
+                <button type="button" class="mep-btn" onclick="adjustModalZoom(0.35)" title="Phóng to">+</button>
                 <span id="modalZoomPct" style="color:var(--mep-on-surface-variant);font-size:12px;font-weight:600;font-family:var(--mep-font-mono);margin-left:4px;">100%</span>
             </div>
-            <button type="button" class="mep-btn mep-btn-danger" onclick="closeImageModal()">✕ Đóng</button>
+            <button type="button" class="mep-btn mep-btn-danger" onclick="closeImageModal()">Đóng</button>
         </div>
         <div onclick="closeImageModal()" style="flex:1; overflow:auto; display:flex; justify-content:center; align-items:center; padding: 18px;">
             <img id="modalImg" src="" onclick="event.stopPropagation(); toggleModalQuickZoom()" style="max-width: 90vw; max-height: 85vh; border-radius: var(--mep-radius-md); background: #ffffff; box-shadow: var(--mep-shadow-float); cursor: zoom-in;">
@@ -751,14 +751,13 @@
             </div>
             <div class="header-actions">
                 <button type="button" id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleTheme()" title="Chuyển Light / Dark Mode">
-                    <span id="themeIcon">☀️</span>
+                    <span id="themeIcon">☀</span>
                     <span id="themeLabel">Light</span>
                 </button>
                 <button type="button" id="headerCopyPromptBtn" class="prompt-copy-pill" onclick="copyDashboardPrompt(this)" title="Copy Prompt">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                     <span>Copy Prompt</span>
                 </button>
-                <a id="navDataProcessorBtn" href="/data_processor" onclick="return openSiblingApp('data_processor', this)" class="nav-pill">📊 Data Processor</a>
+                <a id="navDataProcessorBtn" href="/data_processor" onclick="return openSiblingApp('data_processor', this)" class="nav-pill">Data Processor ↗</a>
             </div>
         </div>
     </header>
@@ -766,10 +765,10 @@
     <main class="mep-container">
         <div class="card card-prompt">
             <div class="section-header">
-                <span class="section-title">🎓 Khối lớp &amp; Prompt</span>
+                <span class="section-title">Khối lớp &amp; Prompt</span>
                 <div style="display: flex; gap: 6px; align-items: center;">
-                    <button type="button" id="cardCopyPromptBtn" class="btn-copy-header mep-btn-yellow" onclick="copyDashboardPrompt(this)">📋 Copy Prompt</button>
-                    <button type="button" id="togglePromptAreaBtn" class="btn" onclick="togglePromptEditor()">▼ Prompt</button>
+                    <button type="button" id="cardCopyPromptBtn" class="btn-copy-header mep-btn-yellow" onclick="copyDashboardPrompt(this)">Copy Prompt</button>
+                    <button type="button" id="togglePromptAreaBtn" class="btn" onclick="togglePromptEditor()">Prompt ▾</button>
                 </div>
             </div>
             <div class="card-body">
@@ -803,7 +802,7 @@
                     Parcing
                 </span>
                 <div style="display: flex; gap: 6px; align-items: center;">
-                    <button id="copyInputBtn" class="btn-copy-header btn-copy-input mep-btn-blue-soft" onclick="copyNotebookInput(this)" title="Copy Input">📋 Copy</button>
+                    <button id="copyInputBtn" class="btn-copy-header btn-copy-input mep-btn-yellow" onclick="copyNotebookInput(this)" title="Copy Input">Copy</button>
                     <button id="toggleInputBtn" class="btn-copy-header btn-toggle-input" onclick="toggleInput()" title="Thu gọn / Mở">
                         <svg style="transition: transform 0.2s ease;" width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
                             <polygon points="12,6 4,14 20,14"></polygon>
@@ -1713,7 +1712,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
             const btn = document.getElementById('tikz_field_edit_btn');
             if (btn) {
                 btn.classList.toggle('tikz-edit-toggle-active', !!window._dashFieldTikzEdit);
-                btn.textContent = window._dashFieldTikzEdit ? '✓ Đóng sửa' : '✏️ Sửa';
+                btn.textContent = window._dashFieldTikzEdit ? 'Đóng sửa' : 'Sửa';
             }
             if (!col || !grid) return;
             grid.classList.toggle('is-split', !!window._dashFieldTikzEdit);
@@ -1722,9 +1721,9 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
             const st = window._dashTikzLastState === 'hidden' ? 'loading' : window._dashTikzLastState;
             const p = window._dashTikzLastPayload || {};
             const readyActions = st === 'ready'
-                ? `<button type="button" class="btn-colored-copy mep-btn-blue-soft" onclick="openImageModal(window.currentParsedData && window.currentParsedData.tikz_image)">🔍 Phóng to</button><button type="button" class="btn-colored-copy mep-btn-yellow" onclick="copyTikzImageDash(this)">📋 Copy Ảnh</button>`
+                ? `<button type="button" class="btn-colored-copy mep-btn-blue-soft" onclick="openImageModal(window.currentParsedData && window.currentParsedData.tikz_image)">Phóng to</button><button type="button" class="btn-colored-copy mep-btn-yellow" onclick="copyTikzImageDash(this)">Copy Ảnh</button>`
                 : '';
-            col.innerHTML = `<div class="tikz-box-panel" style="padding:10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><strong class="tikz-box-title" style="font-size:12.5px;">📐 Xem trước</strong><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn-colored-copy" onclick="reRenderCurrentTikz()">🔄 Tạo lại</button>${readyActions}</div></div>${buildDashTikzStageHTML(st, p, '')}</div>`;
+            col.innerHTML = `<div class="tikz-box-panel" style="padding:10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><strong class="tikz-box-title" style="font-size:12.5px;">Xem trước</strong><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn-colored-copy" onclick="reRenderCurrentTikz()">Tạo lại</button>${readyActions}</div></div>${buildDashTikzStageHTML(st, p, '')}</div>`;
         }
 
         function renderTikzPreviewBoxUI(state, payload = {}) {
@@ -1744,7 +1743,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
                     <div id="tikz_panel_root" class="tikz-box-panel">
                         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
                             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                                <strong class="tikz-box-title">📐 TikZ</strong>
+                                <strong class="tikz-box-title">TikZ</strong>
                                 <span id="tikz_info_slot"></span>
                             </div>
                             <div id="tikz_btns_slot" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
@@ -1753,7 +1752,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
                             <div class="tikz-split-code-col">
                                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                                     <span style="font-size:12px;font-weight:700;color:var(--mep-on-surface-variant);">Mã LaTeX / TikZ</span>
-                                    <button type="button" class="btn-copy-header" onclick="copyValue('tikz_top_code_editor', this)">📋 Mã</button>
+                                    <button type="button" class="btn-copy-header mep-btn-yellow" onclick="copyValue('tikz_top_code_editor', this)">Copy Mã</button>
                                 </div>
                                 <textarea id="tikz_top_code_editor" class="tikz-code-noscroll" spellcheck="false" oninput="onDashTikzCodeEdit(this, 'top')"></textarea>
                             </div>
@@ -1773,10 +1772,10 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
             const btnsSlot = document.getElementById('tikz_btns_slot');
             if (btnsSlot) {
                 btnsSlot.innerHTML = `
-                    <button type="button" id="tikz_top_edit_btn" class="btn-colored-copy ${window._dashTopTikzEdit ? 'tikz-edit-toggle-active' : 'mep-btn-blue-soft'}" onclick="toggleDashTopTikzEdit()">${window._dashTopTikzEdit ? '✓ Đóng sửa' : '✏️ Sửa'}</button>
-                    <button type="button" class="btn-colored-copy" onclick="reRenderCurrentTikz()">🔄 Tạo lại</button>
-                    ${state === 'ready' ? `<button type="button" class="btn-colored-copy mep-btn-blue-soft" onclick="openImageModal(window.currentParsedData && window.currentParsedData.tikz_image)">🔍 Phóng to</button>` : ''}
-                    ${state === 'ready' ? `<button type="button" id="tikz_box_copy_btn" class="btn-colored-copy mep-btn-yellow" onclick="copyTikzImageDash(this)">📋 Copy Ảnh</button>` : ''}
+                    <button type="button" id="tikz_top_edit_btn" class="btn-colored-copy ${window._dashTopTikzEdit ? 'tikz-edit-toggle-active' : 'mep-btn-blue-soft'}" onclick="toggleDashTopTikzEdit()">${window._dashTopTikzEdit ? 'Đóng sửa' : 'Sửa'}</button>
+                    <button type="button" class="btn-colored-copy" onclick="reRenderCurrentTikz()">Tạo lại</button>
+                    ${state === 'ready' ? `<button type="button" class="btn-colored-copy mep-btn-blue-soft" onclick="openImageModal(window.currentParsedData && window.currentParsedData.tikz_image)">Phóng to</button>` : ''}
+                    ${state === 'ready' ? `<button type="button" id="tikz_box_copy_btn" class="btn-colored-copy mep-btn-yellow" onclick="copyTikzImageDash(this)">Copy Ảnh</button>` : ''}
                 `;
             }
             const infoSlot = document.getElementById('tikz_info_slot');
@@ -1787,7 +1786,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
                     if (payload.engine) metaParts.push(payload.engine);
                     if (payload.elapsed_ms) metaParts.push(`${payload.elapsed_ms}ms`);
                     if (payload.cached) metaParts.push('cache');
-                    infoSlot.innerHTML = metaParts.length ? `<span id="tikz_status_chip" class="tikz-status-badge">✅ Hoàn tất (${escapeHtmlText(metaParts.join(' · '))})</span>` : '';
+                    infoSlot.innerHTML = metaParts.length ? `<span id="tikz_status_chip" class="tikz-status-badge">Hoàn tất (${escapeHtmlText(metaParts.join(' · '))})</span>` : '';
                 } else {
                     infoSlot.innerHTML = '';
                 }
@@ -1807,7 +1806,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
             if (btn) {
                 btn.classList.toggle('tikz-edit-toggle-active', window._dashTopTikzEdit);
                 btn.classList.toggle('mep-btn-blue-soft', !window._dashTopTikzEdit);
-                btn.textContent = window._dashTopTikzEdit ? '✓ Đóng sửa' : '✏️ Sửa';
+                btn.textContent = window._dashTopTikzEdit ? 'Đóng sửa' : 'Sửa';
             }
             if (window._dashTopTikzEdit) {
                 const topTa = document.getElementById('tikz_top_code_editor');
@@ -1970,12 +1969,12 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
             if (viewBtn) {
                 const isV = next === 'view';
                 viewBtn.classList.toggle('tikz-edit-toggle-active', isV);
-                viewBtn.textContent = isV ? '📝 Raw' : '👁️ View';
+                viewBtn.textContent = isV ? 'Raw' : 'View';
             }
             if (editBtn) {
                 const isS = next === 'split';
                 editBtn.classList.toggle('tikz-edit-toggle-active', isS);
-                editBtn.textContent = isS ? '✓ Đóng sửa' : '✏️ Sửa';
+                editBtn.textContent = isS ? 'Đóng sửa' : 'Sửa';
             }
             refreshDashContentView(suffix);
             if (ta && (next === 'raw' || next === 'split')) {
@@ -2111,12 +2110,12 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
                 const tid = `txt_${suffix}`;
                 const cid = `container_${suffix}`;
                 if (suffix === 'tikz') {
-                    textHtml += `<div class="field-group"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;"><strong style="color:var(--mep-on-surface);font-size:13.5px;font-family:var(--mep-font-headline);">${label}</strong><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" id="tikz_field_edit_btn" class="btn-colored-copy ${window._dashFieldTikzEdit ? 'tikz-edit-toggle-active' : 'mep-btn-blue-soft'}" onclick="toggleDashFieldTikzEdit()">${window._dashFieldTikzEdit ? '✓ Đóng sửa' : '✏️ Sửa'}</button><button class="btn-copy-header" style="padding:4px 7px;" onclick="toggleSingle(this, '${cid}', '${tid}')" title="Mở rộng / Thu gọn"><svg style="transition:transform 0.25s ease;transform:rotate(180deg);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></button><button class="btn-colored-copy ${btnCls}" onclick="copyValue('${tid}', this)">${btnLabel}</button></div></div><div id="${cid}" style="display:block;margin-top:6px;"><div id="dash_field_tikz_grid" class="tikz-split-grid ${window._dashFieldTikzEdit ? 'is-split' : ''}"><div style="min-width:0;width:100%;"><textarea id="${tid}" class="tikz-code-noscroll" spellcheck="false" oninput="onDashTikzCodeEdit(this, 'field')">${escapeHtmlText(val)}</textarea></div><div id="dash_field_tikz_img_col" class="tikz-split-img-col" style="display:${window._dashFieldTikzEdit ? 'block' : 'none'};"></div></div></div></div>`;
+                    textHtml += `<div class="field-group"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;"><strong style="color:var(--mep-on-surface);font-size:13.5px;font-family:var(--mep-font-headline);">${label}</strong><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" id="tikz_field_edit_btn" class="btn-colored-copy ${window._dashFieldTikzEdit ? 'tikz-edit-toggle-active' : 'mep-btn-blue-soft'}" onclick="toggleDashFieldTikzEdit()">${window._dashFieldTikzEdit ? 'Đóng sửa' : 'Sửa'}</button><button class="btn-copy-header" style="padding:4px 7px;" onclick="toggleSingle(this, '${cid}', '${tid}')" title="Mở rộng / Thu gọn"><svg style="transition:transform 0.25s ease;transform:rotate(180deg);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></button><button class="btn-colored-copy ${btnCls}" onclick="copyValue('${tid}', this)">${btnLabel}</button></div></div><div id="${cid}" style="display:block;margin-top:6px;"><div id="dash_field_tikz_grid" class="tikz-split-grid ${window._dashFieldTikzEdit ? 'is-split' : ''}"><div style="min-width:0;width:100%;"><textarea id="${tid}" class="tikz-code-noscroll" spellcheck="false" oninput="onDashTikzCodeEdit(this, 'field')">${escapeHtmlText(val)}</textarea></div><div id="dash_field_tikz_img_col" class="tikz-split-img-col" style="display:${window._dashFieldTikzEdit ? 'block' : 'none'};"></div></div></div></div>`;
                 } else if (suffix === 'meta') {
                     textHtml += `<div class="field-group"><div style="display:flex;justify-content:space-between;align-items:center;"><strong style="color:var(--mep-on-surface);font-size:13.5px;font-family:var(--mep-font-headline);">${label}</strong><div style="display:flex;gap:6px;align-items:center;"><button class="btn-copy-header" style="padding:4px 7px;" onclick="toggleSingle(this, '${cid}', '${tid}')" title="Mở rộng / Thu gọn"><svg style="transition:transform 0.25s ease;transform:rotate(180deg);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></button><button class="btn-colored-copy ${btnCls}" onclick="copyValue('${tid}', this)">${btnLabel}</button></div></div><div id="${cid}" style="display:block;margin-top:6px;"><textarea id="${tid}" style="height:auto;overflow:hidden;resize:none;" spellcheck="false" oninput="autoResizeParseField(this); updateRawInputFromFields()">${escapeHtmlText(val)}</textarea></div></div>`;
                 } else {
                     window._dashFieldModeMap[suffix] = 'raw';
-                    textHtml += `<div class="field-group"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;"><strong style="color:var(--mep-on-surface);font-size:13.5px;font-family:var(--mep-font-headline);">${label}</strong><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" id="btn_view_${suffix}" class="btn-colored-copy" onclick="setDashContentFieldMode('${suffix}', 'view')">👁️ View</button><button type="button" id="btn_edit_${suffix}" class="btn-colored-copy mep-btn-blue-soft" onclick="setDashContentFieldMode('${suffix}', 'split')">✏️ Sửa</button><button class="btn-copy-header" style="padding:4px 7px;" onclick="toggleSingle(this, '${cid}', '${tid}')" title="Mở rộng / Thu gọn"><svg style="transition:transform 0.25s ease;transform:rotate(180deg);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></button><button class="btn-colored-copy ${btnCls}" onclick="copyValue('${tid}', this)">${btnLabel}</button></div></div><div id="${cid}" style="display:block;margin-top:6px;"><div id="grid_${suffix}" class="mep-content-grid"><div class="mep-content-raw-col"><textarea id="${tid}" style="height:auto;overflow:hidden;resize:none;" spellcheck="false" oninput="onDashContentInput('${suffix}', this)">${escapeHtmlText(val)}</textarea></div><div class="mep-content-view-col"><div id="view_${suffix}" class="mep-math-view"></div></div></div></div></div>`;
+                    textHtml += `<div class="field-group"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;"><strong style="color:var(--mep-on-surface);font-size:13.5px;font-family:var(--mep-font-headline);">${label}</strong><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" id="btn_view_${suffix}" class="btn-colored-copy" onclick="setDashContentFieldMode('${suffix}', 'view')">View</button><button type="button" id="btn_edit_${suffix}" class="btn-colored-copy mep-btn-blue-soft" onclick="setDashContentFieldMode('${suffix}', 'split')">Sửa</button><button class="btn-copy-header" style="padding:4px 7px;" onclick="toggleSingle(this, '${cid}', '${tid}')" title="Mở rộng / Thu gọn"><svg style="transition:transform 0.25s ease;transform:rotate(180deg);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></button><button class="btn-colored-copy ${btnCls}" onclick="copyValue('${tid}', this)">${btnLabel}</button></div></div><div id="${cid}" style="display:block;margin-top:6px;"><div id="grid_${suffix}" class="mep-content-grid"><div class="mep-content-raw-col"><textarea id="${tid}" style="height:auto;overflow:hidden;resize:none;" spellcheck="false" oninput="onDashContentInput('${suffix}', this)">${escapeHtmlText(val)}</textarea></div><div class="mep-content-view-col"><div id="view_${suffix}" class="mep-math-view"></div></div></div></div></div>`;
                 }
                 btnHtml += `<button class="btn-colored-copy ${btnCls}" onclick="copyValue('${tid}', this)">${btnLabel}</button>`;
             };
@@ -2139,13 +2138,13 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
             const fullPromptVal = formatFullPrompt(d);
             if (fullPromptVal) {
                 window._dashFieldModeMap['full_debai'] = 'raw';
-                textHtml = `<div class="field-group" style="border-color:var(--mep-primary);"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;"><strong style="color:var(--mep-primary);font-size:13.5px;font-family:var(--mep-font-headline);">📋 Đề bài đầy đủ</strong><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" id="btn_view_full_debai" class="btn-colored-copy" onclick="setDashContentFieldMode('full_debai', 'view')">👁️ View</button><button type="button" id="btn_edit_full_debai" class="btn-colored-copy mep-btn-blue-soft" onclick="setDashContentFieldMode('full_debai', 'split')">✏️ Sửa</button><button class="btn-copy-header" style="padding:4px 7px;" onclick="toggleSingle(this, 'container_full_debai', 'txt_full_debai')" title="Mở rộng / Thu gọn"><svg style="transition:transform 0.25s ease;transform:rotate(180deg);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></button><button class="btn-colored-copy mep-btn-primary-strong" onclick="copyValue('txt_full_debai', this)">COPY ĐỀ BÀI</button></div></div><div id="container_full_debai" style="display:block;margin-top:6px;"><div id="grid_full_debai" class="mep-content-grid"><div class="mep-content-raw-col"><textarea id="txt_full_debai" style="height:auto;overflow:hidden;resize:none;" spellcheck="false" oninput="onDashContentInput('full_debai', this)">${escapeHtmlText(fullPromptVal)}</textarea></div><div class="mep-content-view-col"><div id="view_full_debai" class="mep-math-view"></div></div></div></div></div>` + textHtml;
+                textHtml = `<div class="field-group" style="border-color:var(--mep-primary);"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;"><strong style="color:var(--mep-primary);font-size:13.5px;font-family:var(--mep-font-headline);">Đề bài đầy đủ</strong><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" id="btn_view_full_debai" class="btn-colored-copy" onclick="setDashContentFieldMode('full_debai', 'view')">View</button><button type="button" id="btn_edit_full_debai" class="btn-colored-copy mep-btn-blue-soft" onclick="setDashContentFieldMode('full_debai', 'split')">Sửa</button><button class="btn-copy-header" style="padding:4px 7px;" onclick="toggleSingle(this, 'container_full_debai', 'txt_full_debai')" title="Mở rộng / Thu gọn"><svg style="transition:transform 0.25s ease;transform:rotate(180deg);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></button><button class="btn-colored-copy mep-btn-primary-strong" onclick="copyValue('txt_full_debai', this)">COPY ĐỀ BÀI</button></div></div><div id="container_full_debai" style="display:block;margin-top:6px;"><div id="grid_full_debai" class="mep-content-grid"><div class="mep-content-raw-col"><textarea id="txt_full_debai" style="height:auto;overflow:hidden;resize:none;" spellcheck="false" oninput="onDashContentInput('full_debai', this)">${escapeHtmlText(fullPromptVal)}</textarea></div><div class="mep-content-view-col"><div id="view_full_debai" class="mep-math-view"></div></div></div></div></div>` + textHtml;
             }
 
-            btnHtml += `<button id="dashFillLmsBtn" class="btn-colored-copy mep-btn-primary" onclick="fillParsedToLmsDash(this)">🚀 ĐIỀN LMS</button>`;
+            btnHtml += `<button id="dashFillLmsBtn" class="btn-colored-copy mep-btn-primary" onclick="fillParsedToLmsDash(this)">ĐIỀN LMS</button>`;
             btnHtml += `<button class="btn-colored-copy mep-btn-yellow" onclick="copyAllToJSON(this)">COPY ALL</button>`;
             btnHtml += `<button class="btn-colored-copy mep-btn-primary-strong" onclick="copyFullPromptDash(this)">COPY ĐỀ BÀI</button>`;
-            btnHtml += `<button class="btn-colored-copy" id="btn_toggle_parsed_full" onclick="toggleParsedFields()" title="Mở / Thu gọn">👁️</button>`;
+            btnHtml += `<button class="btn-colored-copy" id="btn_toggle_parsed_full" onclick="toggleParsedFields()" title="Mở / Thu gọn">Chi tiết</button>`;
 
             let ansHtml = `<div style="text-align:center;"><span style="display:inline-block;padding:2px 12px;background:var(--mep-surface-low);border:1px solid ${parsed.typeColor};color:${parsed.typeColor};border-radius:var(--mep-radius-full);font-weight:700;font-size:12px;">${parsed.questionTypeStr}</span></div>`;
             if (parsed.answerTitleStr) ansHtml += `<div class="answer-title">${escapeHtmlText(parsed.answerTitleStr)}</div>`;
@@ -2230,7 +2229,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
             const stEl = document.getElementById('dash_fill_status');
             const qidEl = document.getElementById('dash_lms_qid');
             const qid = qidEl ? qidEl.value.trim() : '';
-            const old = btn ? btn.textContent : '🚀 ĐIỀN LMS';
+            const old = btn ? btn.textContent : 'ĐIỀN LMS';
             if (btn) { btn.disabled = true; btn.textContent = '⏳ ĐANG CHUẨN BỊ...'; }
             if (stEl) { stEl.style.color = 'var(--accent)'; stEl.textContent = 'Đang chuẩn bị dữ liệu & TikZ...'; }
             try {
@@ -2412,7 +2411,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
             document.documentElement.setAttribute('data-theme', next);
             const iconEl = document.getElementById('themeIcon');
             const labelEl = document.getElementById('themeLabel');
-            if (iconEl) iconEl.textContent = next === 'dark' ? '🌙' : '☀️';
+            if (iconEl) iconEl.textContent = next === 'dark' ? '☾' : '☀';
             if (labelEl) labelEl.textContent = next === 'dark' ? 'Dark' : 'Light';
             if (save) {
                 try { localStorage.setItem(THEME_KEY, next); } catch (_) {}

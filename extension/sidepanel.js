@@ -89,7 +89,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
         const next = theme === 'dark' ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', next);
         const btn = el('themeToggleBtn');
-        if (btn) btn.textContent = next === 'dark' ? '🌙' : '☀️';
+        if (btn) btn.textContent = next === 'dark' ? '☾' : '☀';
         if (save) {
             try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
             try { chrome.storage.local.set({ mep_theme: next }); } catch (_) {}
@@ -145,7 +145,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
         const btn = el('btn_gemini_work');
         if (btn) {
             btn.classList.toggle('active', geminiWorkMode);
-            btn.textContent = geminiWorkMode ? '⚡ Work' : '💬 Thường';
+            btn.textContent = geminiWorkMode ? 'Work' : 'Thường';
             btn.title = geminiWorkMode
                 ? 'Đang bật: Tự động chọn Gemini Work (Nhiệm vụ) khi mở chat mới hoặc bấm Ctrl+Shift+O'
                 : 'Đang tắt: Giữ chế độ Gemini thường (Cuộc trò chuyện)';
@@ -221,9 +221,9 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
         }
 
         if (hasExtTabs) {
-            bar.appendChild(makeWorkerPill('ok', '⚡ Điều phối trực tiếp (Extension)'));
+            bar.appendChild(makeWorkerPill('ok', 'Điều phối trực tiếp (Extension)'));
         } else if (snap && snap.ext_connected) {
-            bar.appendChild(makeWorkerPill('ok', '🧩 Extension Online'));
+            bar.appendChild(makeWorkerPill('ok', 'Extension Online'));
         }
 
         const lms = (snap && snap.lms) || [];
@@ -307,7 +307,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
         const muteBtn = el('stopSoundBtn');
         if (muteBtn) {
             muteBtn.classList.toggle('ringing', playing);
-            muteBtn.textContent = playing ? '🔕 TẮT NGAY' : '🔕 Tắt';
+            muteBtn.textContent = playing ? 'TẮT NGAY' : 'Tắt';
         }
     }
 
@@ -436,11 +436,11 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
         const copyBtn = document.createElement('button');
         copyBtn.type = 'button';
         copyBtn.className = 'btn-sm';
-        copyBtn.textContent = '📋 Copy';
+        copyBtn.textContent = 'Copy';
         copyBtn.addEventListener('click', () => {
             navigator.clipboard.writeText(valueText).then(() => {
-                copyBtn.textContent = '✅';
-                setTimeout(() => { copyBtn.textContent = '📋 Copy'; }, 900);
+                copyBtn.textContent = 'Đã copy';
+                setTimeout(() => { copyBtn.textContent = 'Copy'; }, 900);
             }).catch(() => {});
         });
         head.appendChild(lbl);
@@ -474,7 +474,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
         if (pure.answerTitleStr) metaRow.appendChild(makeParsedPill(`Đáp án: ${pure.answerTitleStr}`));
         const metaCount = Array.isArray(pd.metadata) ? pd.metadata.length : 0;
         if (metaCount > 0) metaRow.appendChild(makeParsedPill(`Mục 4: ${metaCount} trường`));
-        metaRow.appendChild(makeParsedPill(pd.tikz_image ? '🎨 TikZ PNG Ready' : (pd.tikz_latex ? '📐 Có TikZ' : 'Không TikZ')));
+        metaRow.appendChild(makeParsedPill(pd.tikz_image ? 'TikZ PNG Ready' : (pd.tikz_latex ? 'Có TikZ' : 'Không TikZ')));
 
         fieldsList.textContent = '';
         if (pd.debai) fieldsList.appendChild(makeParsedFieldBox('1. Đề bài', pd.debai));
@@ -1089,7 +1089,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
             st.textContent = `❌ ${err.message}`;
         } finally {
             btn.disabled = false;
-            btn.textContent = '🧪 Chụp thử';
+            btn.textContent = 'Chụp thử';
         }
     }
 
@@ -1269,7 +1269,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
             navigator.clipboard.writeText(lastParsedRawOutput).then(() => {
                 const b = el('copyAllParsedBtn');
                 b.textContent = '✅ Đã Copy!';
-                setTimeout(() => { b.textContent = '📋 Copy'; }, 1000);
+                setTimeout(() => { b.textContent = 'Copy'; }, 1000);
             }).catch(() => {});
         });
         el('openFullParserTabBtn').addEventListener('click', () => {
@@ -1331,7 +1331,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
             return pure;
         }
 
-        async function fillParsedPayloadToLms(btn, { useOpenFormIfPresent = true, idleLabel = '✏️ Điền Form', targetIdOverride = '' } = {}) {
+        async function fillParsedPayloadToLms(btn, { useOpenFormIfPresent = true, idleLabel = 'Điền Form', targetIdOverride = '' } = {}) {
             if (pendingManualTikzPromise) {
                 try { await pendingManualTikzPromise; } catch (_) {}
             }
@@ -1432,7 +1432,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
                 const tid = resolveManualTargetId();
                 await fillParsedPayloadToLms(btn, {
                     useOpenFormIfPresent: !tid,
-                    idleLabel: '🚀 Tách & Điền',
+                    idleLabel: 'Tách & Điền',
                     targetIdOverride: tid
                 });
             });
@@ -1457,14 +1457,14 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
             el('fillParsedByIdBtn').addEventListener('click', () => {
                 fillParsedPayloadToLms(el('fillParsedByIdBtn'), {
                     useOpenFormIfPresent: false,
-                    idleLabel: '🚀 Điền (ID)'
+                    idleLabel: 'Điền (ID)'
                 });
             });
         }
         el('refillParsedLmsBtn').addEventListener('click', () => {
             fillParsedPayloadToLms(el('refillParsedLmsBtn'), {
                 useOpenFormIfPresent: true,
-                idleLabel: '✏️ Điền Form'
+                idleLabel: 'Điền Form'
             });
         });
         el('copyFailedBtn').addEventListener('click', () => {

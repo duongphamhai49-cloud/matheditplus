@@ -975,9 +975,9 @@
                     </svg>
                     <span>Động từ</span>
                 </button>
-                <a id="navDashboardBtn" href="/" onclick="return openSiblingApp('dashboard', this)" class="nav-pill">⚡ Dashboard</a>
+                <a id="navDashboardBtn" href="/" onclick="return openSiblingApp('dashboard', this)" class="nav-pill">Dashboard ↗</a>
                 <button type="button" id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleTheme()" title="Chuyển Light / Dark Mode">
-                    <span id="themeIcon">☀️</span>
+                    <span id="themeIcon">☀</span>
                     <span id="themeLabel">Light</span>
                 </button>
             </div>
@@ -1034,7 +1034,7 @@
                     <polyline points="17 8 12 3 7 8"></polyline>
                     <line x1="12" y1="3" x2="12" y2="15"></line>
                 </svg>
-                <span>📂 File History</span>
+                <span>File History</span>
             </label>
             <input type="file" id="historyFile" class="file-upload-input" accept=".txt" multiple>
 
@@ -1044,7 +1044,7 @@
                     <circle cx="8.5" cy="8.5" r="1.5"></circle>
                     <polyline points="21 15 16 10 5 21"></polyline>
                 </svg>
-                <span>🖼️ Ảnh Backup</span>
+                <span>Ảnh Backup</span>
             </label>
             <input type="file" id="imageFolderInput" class="file-upload-input" webkitdirectory directory multiple accept="image/*">
         </div>
@@ -1054,10 +1054,10 @@
         <div id="starred_ids_section" class="starred-section">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
                 <div class="starred-title">
-                    <span>💥</span> ID ĐÁNH DẤU (<span id="starred_ids_count">0</span>)
+                    ID ĐÁNH DẤU (<span id="starred_ids_count">0</span>)
                 </div>
                 <button id="btn_copy_starred_ids" class="mep-btn mep-btn-danger" style="border: 1px solid var(--mep-error);" onclick="copyStarredIds(this)">
-                    📋 COPY ID
+                    COPY ID
                 </button>
             </div>
             <textarea id="starred_ids_textarea" class="starred-textarea" readonly rows="4"></textarea>
@@ -1270,7 +1270,7 @@
             document.documentElement.setAttribute('data-theme', next);
             const iconEl = document.getElementById('themeIcon');
             const labelEl = document.getElementById('themeLabel');
-            if (iconEl) iconEl.textContent = next === 'dark' ? '🌙' : '☀️';
+            if (iconEl) iconEl.textContent = next === 'dark' ? '☾' : '☀';
             if (labelEl) labelEl.textContent = next === 'dark' ? 'Dark' : 'Light';
             if (save) {
                 try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
@@ -1847,12 +1847,12 @@
             if (viewBtn) {
                 const isV = next === 'view';
                 viewBtn.classList.toggle('dp-tikz-edit-active', isV);
-                viewBtn.textContent = isV ? '📝 Raw' : '👁️ View';
+                viewBtn.textContent = isV ? 'Raw' : 'View';
             }
             if (editBtn) {
                 const isS = next === 'split';
                 editBtn.classList.toggle('dp-tikz-edit-active', isS);
-                editBtn.textContent = isS ? '✓ Đóng sửa' : '✏️ Sửa';
+                editBtn.textContent = isS ? 'Đóng sửa' : 'Sửa';
             }
             if (ta) {
                 if (next === 'split') ta.removeAttribute('readonly');
@@ -1917,9 +1917,9 @@
             const st = rec.state || 'loading';
             const p = rec.payload || {};
             const readyBtns = st === 'ready'
-                ? `<button type="button" class="btn-copy-header dp-tikz-zoom" onclick="openTikzModalLocal(${index}, event)">🔍 Phóng to</button><button type="button" class="btn-copy-header dp-tikz-copyimg" onclick="copyTikzImageLocal(this, ${index}, event)">📋 Copy Ảnh</button>`
+                ? `<button type="button" class="btn-copy-header dp-tikz-zoom" onclick="openTikzModalLocal(${index}, event)">Phóng to</button><button type="button" class="btn-copy-header dp-tikz-copyimg" onclick="copyTikzImageLocal(this, ${index}, event)">Copy Ảnh</button>`
                 : '';
-            previewCol.innerHTML = `<div class="dp-tikz-card" style="margin-bottom:0;padding:10px;"><div class="dp-tikz-hdr" style="margin-bottom:6px;"><span>📐 Xem trước</span><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn-copy-header dp-tikz-regen" onclick="reRenderTikzLocal(${index}, event)">🔄 Tạo lại</button>${readyBtns}</div></div>${buildDpTikzBodyHTML(index, st, p)}</div>`;
+            previewCol.innerHTML = `<div class="dp-tikz-card" style="margin-bottom:0;padding:10px;"><div class="dp-tikz-hdr" style="margin-bottom:6px;"><span>Xem trước</span><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn-copy-header dp-tikz-regen" onclick="reRenderTikzLocal(${index}, event)">Tạo lại</button>${readyBtns}</div></div>${buildDpTikzBodyHTML(index, st, p)}</div>`;
         }
 
         function updateTikzCardUI(index, state, payload = {}) {
@@ -1935,18 +1935,18 @@
             const copyBtn = document.getElementById(`tikz_copy_img_${index}`);
 
             if (state === 'loading') {
-                if (statusEl) { statusEl.style.color = 'var(--warning)'; statusEl.textContent = '⏳ Đang chuyển đổi...'; }
+                if (statusEl) { statusEl.style.color = 'var(--warning)'; statusEl.textContent = 'Đang chuyển đổi...'; }
                 if (zoomBtn) zoomBtn.style.display = 'none';
                 if (copyBtn) copyBtn.style.display = 'none';
                 if (bodyEl) bodyEl.innerHTML = buildDpTikzBodyHTML(index, 'loading', payload);
             } else if (state === 'ready') {
                 const dimText = (payload.width && payload.height) ? ` (${payload.width}×${payload.height})` : '';
-                if (statusEl) { statusEl.style.color = 'var(--success)'; statusEl.textContent = `✅ Hoàn tất${dimText}`; }
+                if (statusEl) { statusEl.style.color = 'var(--success)'; statusEl.textContent = `Hoàn tất${dimText}`; }
                 if (zoomBtn) zoomBtn.style.display = 'inline-flex';
                 if (copyBtn) copyBtn.style.display = 'inline-flex';
                 if (bodyEl) bodyEl.innerHTML = buildDpTikzBodyHTML(index, 'ready', payload);
             } else if (state === 'error') {
-                if (statusEl) { statusEl.style.color = 'var(--error)'; statusEl.textContent = '❌ Lỗi chuyển đổi'; }
+                if (statusEl) { statusEl.style.color = 'var(--error)'; statusEl.textContent = 'Lỗi chuyển đổi'; }
                 if (zoomBtn) zoomBtn.style.display = 'none';
                 if (copyBtn) copyBtn.style.display = 'none';
                 if (bodyEl) bodyEl.innerHTML = buildDpTikzBodyHTML(index, 'error', payload);
@@ -2034,7 +2034,7 @@
                 grid.classList.toggle('is-split', active);
                 if (btn) {
                     btn.classList.toggle('dp-tikz-edit-active', active);
-                    btn.textContent = active ? '✓ Đóng sửa' : '✏️ Sửa';
+                    btn.textContent = active ? 'Đóng sửa' : 'Sửa';
                 }
                 if (active && topTa) {
                     if (fieldTa) topTa.value = fieldTa.value;
@@ -2054,7 +2054,7 @@
                 previewCol.style.display = active ? 'block' : 'none';
                 if (btn) {
                     btn.classList.toggle('dp-tikz-edit-active', active);
-                    btn.textContent = active ? '✓ Đóng sửa' : '✏️ Sửa';
+                    btn.textContent = active ? 'Đóng sửa' : 'Sửa';
                 }
                 if (active) {
                     syncDpFieldTikzPreview(index);
@@ -2598,26 +2598,26 @@
                 if (parsed.tikzLatex) {
                     tikzJobs.push({ index: validIndex, code: parsed.tikzLatex });
                 }
-                const tikzBadge = parsed.tikzLatex ? `<span style="font-size: 1.05rem; display: inline-flex; align-items: center; margin-left: 0.25rem;" title="Có hình vẽ LaTeX/TikZ (Mục 5)">📐</span>` : '';
+                const tikzBadge = parsed.tikzLatex ? `<span style="font-size: 0.72rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--mep-lightblue-container); color: var(--mep-on-lightblue-container); margin-left: 0.25rem;" title="Có hình vẽ LaTeX/TikZ (Mục 5)">TikZ</span>` : '';
                 const tikzPreviewHtml = parsed.tikzLatex ? `
                 <div id="tikz_box_${validIndex}" class="backup-img-wrapper dp-tikz-card">
                     <div class="dp-tikz-hdr">
                         <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-                            <span>📐 TikZ</span>
-                            <span id="tikz_status_${validIndex}" style="font-size: 0.76rem; color: var(--warning);">⏳ Đang chờ...</span>
+                            <span>TikZ</span>
+                            <span id="tikz_status_${validIndex}" style="font-size: 0.76rem; color: var(--warning);">Đang chờ...</span>
                         </div>
                         <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
-                            <button id="tikz_edit_top_btn_${validIndex}" type="button" class="btn-copy-header dp-tikz-regen" onclick="toggleTikzSplitLocal(${validIndex}, 'top', event)">✏️ Sửa</button>
-                            <button type="button" class="btn-copy-header dp-tikz-regen" onclick="reRenderTikzLocal(${validIndex}, event)">🔄 Tạo lại</button>
-                            <button id="tikz_zoom_${validIndex}" type="button" class="btn-copy-header dp-tikz-zoom" onclick="openTikzModalLocal(${validIndex}, event)" style="display: none;">🔍 Phóng to</button>
-                            <button id="tikz_copy_img_${validIndex}" type="button" class="btn-copy-header dp-tikz-copyimg" onclick="copyTikzImageLocal(this, ${validIndex}, event)" style="display: none;">📋 Copy Ảnh</button>
+                            <button id="tikz_edit_top_btn_${validIndex}" type="button" class="btn-copy-header dp-tikz-zoom" onclick="toggleTikzSplitLocal(${validIndex}, 'top', event)">Sửa</button>
+                            <button type="button" class="btn-copy-header dp-tikz-regen" onclick="reRenderTikzLocal(${validIndex}, event)">Tạo lại</button>
+                            <button id="tikz_zoom_${validIndex}" type="button" class="btn-copy-header dp-tikz-zoom" onclick="openTikzModalLocal(${validIndex}, event)" style="display: none;">Phóng to</button>
+                            <button id="tikz_copy_img_${validIndex}" type="button" class="btn-copy-header dp-tikz-copyimg" onclick="copyTikzImageLocal(this, ${validIndex}, event)" style="display: none;">Copy Ảnh</button>
                         </div>
                     </div>
                     <div id="tikz_top_grid_${validIndex}" class="dp-tikz-split-grid">
                         <div class="dp-tikz-code-col">
                             <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
                                 <span style="font-size: 12px; font-weight: 700; color: var(--mep-on-surface-variant);">Mã LaTeX / TikZ</span>
-                                <button type="button" class="btn-copy-header dp-tikz-regen" onclick="copyValue(this, 'txt_${validIndex}_tikz_top')">📋 Mã</button>
+                                <button type="button" class="btn-copy-header dp-tikz-copyimg" onclick="copyValue(this, 'txt_${validIndex}_tikz_top')">Copy Mã</button>
                             </div>
                             <textarea id="txt_${validIndex}_tikz_top" class="dp-tikz-noscroll" spellcheck="false" oninput="onTikzCodeInputLocal(${validIndex}, this, 'top')">${escapeHtmlText(parsed.tikzLatex)}</textarea>
                         </div>
@@ -2629,13 +2629,13 @@
                 const isSuccess = entry.status.toLowerCase().includes('thành công');
 
                 const imgData = (entry.id && window.questionImagesMap) ? window.questionImagesMap.get(entry.id.trim()) : null;
-                const imgBadge = imgData ? `<span style="font-size: 1.1rem; cursor: pointer; display: inline-flex; align-items: center; margin-left: 0.25rem;" title="Có ảnh backup: ${imgData.fileName}">🖼️</span>` : '';
+                const imgBadge = imgData ? `<span style="font-size: 0.72rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--mep-yellow-container); color: var(--mep-on-yellow-container); margin-left: 0.25rem;" title="Có ảnh backup: ${imgData.fileName}">IMG</span>` : '';
 
                 const imgHtml = imgData ? `
                 <div class="backup-img-wrapper dp-backup-card">
                     <div class="dp-backup-hdr">
-                        <span>🖼️ ${escapeHtmlText(imgData.fileName)}</span>
-                        <button class="btn-copy-header dp-backup-zoom" onclick="event.stopPropagation(); openImageModal('${imgData.url}', '${entry.id}')">🔍 Phóng to</button>
+                        <span>${escapeHtmlText(imgData.fileName)}</span>
+                        <button class="btn-copy-header dp-backup-zoom" onclick="event.stopPropagation(); openImageModal('${imgData.url}', '${entry.id}')">Phóng to</button>
                     </div>
                     <img src="${imgData.url}" onclick="copyImageToClipboard('${imgData.url}', this, event)" style="max-width: 100%; max-height: 380px; border-radius: 8px; cursor: pointer; object-fit: contain; border: 1px solid var(--border-color); background: #ffffff;" title="Copy ảnh" alt="${entry.id}">
                 </div>` : '';
@@ -4003,7 +4003,7 @@
                             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
                                 <label>${label}</label>
                                 <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                                    <button id="tikz_edit_field_btn_${index}" type="button" class="btn-colored-copy mep-btn-blue-soft" style="font-size: 12px; padding: 4px 10px;" onclick="toggleTikzSplitLocal(${index}, 'field', event)">✏️ Sửa</button>
+                                    <button id="tikz_edit_field_btn_${index}" type="button" class="btn-colored-copy mep-btn-blue-soft" style="font-size: 12px; padding: 4px 10px;" onclick="toggleTikzSplitLocal(${index}, 'field', event)">Sửa</button>
                                     <button class="btn-copy-header" style="padding: 4px 7px;" onclick="toggleSingle(this, '${containerId}', '${textId}')" title="Mở rộng / Thu gọn">
                                         <svg style="transition: transform 0.25s ease;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
                                     </button>
@@ -4048,8 +4048,8 @@
                             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
                                 <label>${label}</label>
                                 <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                                    <button id="btn_view_${index}_${idSuffix}" type="button" class="btn-colored-copy" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, '${idSuffix}', 'view', event)">👁️ View</button>
-                                    <button id="btn_edit_${index}_${idSuffix}" type="button" class="btn-colored-copy mep-btn-blue-soft" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, '${idSuffix}', 'split', event)">✏️ Sửa</button>
+                                    <button id="btn_view_${index}_${idSuffix}" type="button" class="btn-colored-copy" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, '${idSuffix}', 'view', event)">View</button>
+                                    <button id="btn_edit_${index}_${idSuffix}" type="button" class="btn-colored-copy mep-btn-blue-soft" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, '${idSuffix}', 'split', event)">Sửa</button>
                                     <button class="btn-copy-header" style="padding: 4px 7px;" onclick="toggleSingle(this, '${containerId}', '${textId}')" title="Mở rộng / Thu gọn">
                                         <svg style="transition: transform 0.25s ease;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
                                     </button>
@@ -4110,10 +4110,10 @@
                 textHtml = `
                     <div class="field-group" style="border-color: var(--mep-primary);">
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
-                            <label class="dp-full-label">📋 Đề bài đầy đủ</label>
+                            <label class="dp-full-label">Đề bài đầy đủ</label>
                             <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                                <button id="btn_view_${index}_full_debai" type="button" class="btn-colored-copy" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, 'full_debai', 'view', event)">👁️ View</button>
-                                <button id="btn_edit_${index}_full_debai" type="button" class="btn-colored-copy mep-btn-blue-soft" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, 'full_debai', 'split', event)">✏️ Sửa</button>
+                                <button id="btn_view_${index}_full_debai" type="button" class="btn-colored-copy" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, 'full_debai', 'view', event)">View</button>
+                                <button id="btn_edit_${index}_full_debai" type="button" class="btn-colored-copy mep-btn-blue-soft" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, 'full_debai', 'split', event)">Sửa</button>
                                 <button class="btn-copy-header dp-full-toggle" onclick="toggleSingle(this, '${fullContainerId}', '${fullTextId}')" title="Mở rộng / Thu gọn">
                                     <svg style="transition: transform 0.25s ease;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
                                 </button>

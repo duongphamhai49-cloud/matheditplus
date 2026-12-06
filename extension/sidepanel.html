@@ -709,20 +709,20 @@
   <div id="network_alert_overlay">
     <div style="font-size: 2rem;">🚨</div>
     <div style="font-size: 16px; font-weight: 800; font-family: var(--mep-font-headline);">MẤT KẾT NỐI MẠNG!</div>
-    <button id="dismissNetAlertBtn" type="button" class="btn btn-sm-danger" style="border: 1px solid var(--mep-error); padding: 8px 16px;">🔕 TẮT</button>
+            <button id="dismissNetAlertBtn" type="button" class="btn btn-sm-danger" style="border: 1px solid var(--mep-error); padding: 8px 16px;">TẮT</button>
   </div>
 
   <div id="imageModal">
     <div class="modal-bar">
       <div style="display:flex; gap:4px; align-items:center;">
-        <button id="zoomOutBtn" type="button">🔍-</button>
+        <button id="zoomOutBtn" type="button" title="Thu nhỏ">−</button>
         <button id="zoomResetBtn" type="button">100%</button>
-        <button id="zoomInBtn" type="button">🔍+</button>
+        <button id="zoomInBtn" type="button" title="Phóng to">+</button>
         <span id="zoomPctLbl" style="color:var(--mep-on-surface-variant);font-size:11px;font-weight:600;margin-left:4px;font-family:var(--mep-font-mono);">100%</span>
       </div>
       <div style="display:flex; gap:4px; align-items:center;">
-        <button id="modalOpenTabBtn" type="button" class="btn-sm-primary">↗️ Tab to</button>
-        <button id="modalCopyImgBtn" type="button" class="btn-sm-yellow">📋 Copy</button>
+        <button id="modalOpenTabBtn" type="button" class="btn-sm-primary">Tab mới ↗</button>
+        <button id="modalCopyImgBtn" type="button" class="btn-sm-yellow">Copy</button>
         <button id="closeModalBtn" type="button" class="btn-sm-danger">✕</button>
       </div>
     </div>
@@ -739,10 +739,10 @@
       </div>
       <div class="hdr-tools">
         <span id="wsBadge" class="ws-badge">● :5055...</span>
-        <button id="openParserBtn" type="button" class="pill-btn pill-primary" title="Mở Dashboard">✂️ Tách</button>
-        <button id="openDpBtn" type="button" class="pill-btn" title="Mở Data Processor">📊 Data</button>
-        <button id="themeToggleBtn" type="button" class="pill-btn" title="Light / Dark">☀️</button>
-        <button id="reconnectBtn" type="button" class="pill-btn" title="Kết nối lại WebSocket">🔄</button>
+        <button id="openParserBtn" type="button" class="pill-btn pill-primary" title="Mở Dashboard">Tách</button>
+        <button id="openDpBtn" type="button" class="pill-btn" title="Mở Data Processor">Data</button>
+        <button id="themeToggleBtn" type="button" class="pill-btn" title="Light / Dark">☀</button>
+        <button id="reconnectBtn" type="button" class="pill-btn" title="Kết nối lại WebSocket">↻</button>
       </div>
     </div>
   </header>
@@ -750,13 +750,13 @@
   <main class="mep-ext-shell">
     <div class="card">
       <div class="sec-head">
-        <span class="sec-head-title">📡 Kết nối</span>
+        <span class="sec-head-title">Kết nối</span>
         <div style="display:flex; gap:4px; align-items:center;">
           <span style="font-size:10.5px; color:var(--mep-on-surface-variant); font-weight:600;">Gemini:</span>
           <button type="button" id="btn_tab_count_1" class="grade-btn active">1 Tab</button>
           <button type="button" id="btn_tab_count_2" class="grade-btn">2 Tab</button>
           <button type="button" id="btn_tab_count_3" class="grade-btn" title="3 Tab Gemini song song">3 Tab</button>
-          <button type="button" id="btn_gemini_work" class="grade-btn active" title="Tự chọn Gemini Work">⚡ Work</button>
+          <button type="button" id="btn_gemini_work" class="grade-btn active" title="Tự chọn Gemini Work">Work</button>
         </div>
       </div>
       <div class="sec-body">
@@ -768,10 +768,10 @@
 
     <div class="card prompt">
       <div class="sec-head">
-        <span class="sec-head-title">🎓 Lớp <span id="gradeBadge" class="badge-type">8</span></span>
+        <span class="sec-head-title">Lớp <span id="gradeBadge" class="badge-type">8</span></span>
         <div style="display:flex; gap:4px;">
-          <button id="copyPromptBtn" type="button" class="btn-sm btn-sm-yellow">📋 Copy</button>
-          <button id="togglePromptBtn" type="button" class="btn-sm">▼ Mở</button>
+          <button id="copyPromptBtn" type="button" class="btn-sm btn-sm-yellow">Copy</button>
+          <button id="togglePromptBtn" type="button" class="btn-sm">Mở ▾</button>
         </div>
       </div>
       <div class="sec-body">
@@ -795,7 +795,7 @@
 
     <div class="card queue">
       <div class="sec-head">
-        <span class="sec-head-title">📋 Hàng đợi ID</span>
+        <span class="sec-head-title">Hàng đợi ID</span>
         <span id="id_count_badge" class="badge-count">0 ID</span>
       </div>
       <div class="sec-body">
@@ -815,40 +815,40 @@
         <div class="chk-box">
           <label class="chk-row">
             <input type="checkbox" id="reedit_mode_checkbox">
-            🔄 ReEdit (ảnh cũ)
+            ReEdit (ảnh cũ)
           </label>
           <label class="chk-row">
             <input type="checkbox" id="auto_retry_failed_checkbox" checked>
-            🔄 Tự sửa lỗi
+            Tự sửa lỗi
           </label>
         </div>
 
         <div class="actions-grid">
-          <button id="batchRunBtn" type="button" class="btn btn-run">⚡ CHẠY TỰ ĐỘNG</button>
-          <button id="singleRunBtn" type="button" class="btn btn-single">▶ 1 câu</button>
-          <button id="testLmsBtn" type="button" class="btn btn-test">🧪 Chụp thử</button>
-          <button id="quickEditBtn" type="button" class="btn btn-qedit">✏️ Quick Edit</button>
-          <button id="dumpDomBtn" type="button" class="btn btn-dom">📋 Quét DOM</button>
-          <button id="stopProcessBtn" type="button" class="btn btn-stop">🛑 DỪNG</button>
+          <button id="batchRunBtn" type="button" class="btn btn-run">CHẠY TỰ ĐỘNG</button>
+          <button id="singleRunBtn" type="button" class="btn btn-single">Chạy 1 câu</button>
+          <button id="testLmsBtn" type="button" class="btn btn-test">Chụp thử</button>
+          <button id="quickEditBtn" type="button" class="btn btn-qedit">Quick Edit</button>
+          <button id="dumpDomBtn" type="button" class="btn btn-dom">Quét DOM</button>
+          <button id="stopProcessBtn" type="button" class="btn btn-stop">DỪNG</button>
         </div>
 
-        <button id="toggleManualImportBtn" type="button" class="btn btn-manual-toggle">📥 Nhập Output</button>
+        <button id="toggleManualImportBtn" type="button" class="btn btn-manual-toggle">Nhập Output</button>
         <div id="manual_import_box" class="mep-well" style="display:none;">
           <input type="text" id="manual_target_id_input" placeholder="ID LMS..." style="margin-bottom:5px;font-size:11.5px;">
           <textarea id="manual_output_input" rows="4" placeholder="Dán Output Gemini..."></textarea>
           <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">
-            <button id="pasteAndParseManualBtn" type="button" class="btn-sm">📋 Dán &amp; Tách</button>
-            <button id="parseManualBtn" type="button" class="btn-sm btn-sm-yellow">🧩 Tách</button>
-            <button id="parseAndFillManualBtn" type="button" class="btn-sm btn-sm-primary">🚀 Tách &amp; Điền</button>
-            <button id="clearManualBtn" type="button" class="btn-sm">🧹 Xóa</button>
+            <button id="pasteAndParseManualBtn" type="button" class="btn-sm">Dán &amp; Tách</button>
+            <button id="parseManualBtn" type="button" class="btn-sm btn-sm-yellow">Tách</button>
+            <button id="parseAndFillManualBtn" type="button" class="btn-sm btn-sm-primary">Tách &amp; Điền</button>
+            <button id="clearManualBtn" type="button" class="btn-sm btn-sm-danger">Xóa</button>
           </div>
         </div>
 
         <div class="status-line">
           <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
-            <button id="soundOkTestBtn" type="button" class="btn-sm" title="Test chuông">🎉</button>
-            <button id="soundErrTestBtn" type="button" class="btn-sm" title="Test còi">🚨</button>
-            <button id="stopSoundBtn" type="button" class="btn-sm btn-mute" title="Tắt chuông">🔕 Tắt</button>
+            <button id="soundOkTestBtn" type="button" class="btn-sm" title="Test chuông">♪1</button>
+            <button id="soundErrTestBtn" type="button" class="btn-sm" title="Test còi">♪2</button>
+            <button id="stopSoundBtn" type="button" class="btn-sm btn-mute" title="Tắt chuông">Tắt</button>
           </div>
           <span id="search_status" style="color:var(--mep-on-surface-variant); text-align:right;">Sẵn sàng</span>
         </div>
@@ -863,8 +863,8 @@
 
         <div id="failed_ids_summary_box" class="failed-box">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="failed-title">⚠️ Lỗi (<span id="failed_ids_count_badge">0 ID</span>)</span>
-            <button id="copyFailedBtn" type="button" class="btn-sm">📋 Copy</button>
+            <span class="failed-title">Lỗi (<span id="failed_ids_count_badge">0 ID</span>)</span>
+            <button id="copyFailedBtn" type="button" class="btn-sm btn-sm-yellow">Copy</button>
           </div>
           <textarea id="failed_ids_list_textarea" rows="3" readonly></textarea>
         </div>
@@ -873,7 +873,7 @@
 
     <div id="capture_preview_card" class="card preview" style="display:none;">
       <div class="sec-head">
-        <span id="previewTitle" class="sec-head-title">📸 Ảnh</span>
+        <span id="previewTitle" class="sec-head-title">Ảnh</span>
         <button id="hidePreviewBtn" type="button" class="btn-sm">✕</button>
       </div>
       <div class="sec-body">
@@ -881,20 +881,20 @@
           <img id="previewThumbImg" alt="Preview" title="Phóng to">
         </div>
         <div class="preview-tools">
-          <button id="zoomPreviewBtn" type="button" class="btn-sm btn-sm-primary">🔍 Phóng to</button>
-          <button id="openImgTabBtn" type="button" class="btn-sm">↗️ Tab mới</button>
-          <button id="copyPreviewImgBtn" type="button" class="btn-sm">📋 Copy</button>
-          <button id="sendToParserBtn" type="button" class="btn-sm" style="display:none;">✂️ Tách</button>
+          <button id="zoomPreviewBtn" type="button" class="btn-sm btn-sm-primary">Phóng to</button>
+          <button id="openImgTabBtn" type="button" class="btn-sm">Tab mới ↗</button>
+          <button id="copyPreviewImgBtn" type="button" class="btn-sm btn-sm-yellow">Copy</button>
+          <button id="sendToParserBtn" type="button" class="btn-sm" style="display:none;">Tách</button>
         </div>
       </div>
     </div>
 
     <div id="parsed_preview_card" class="card" style="display:none;">
       <div class="sec-head">
-        <span class="sec-head-title">🧩 Đã tách <span id="parsedTypeBadge" class="badge-type">...</span></span>
+        <span class="sec-head-title">Đã tách <span id="parsedTypeBadge" class="badge-type">...</span></span>
         <div style="display:flex; gap:4px;">
-          <button id="toggleParsedBodyBtn" type="button" class="btn-sm">▼ Chi tiết</button>
-          <button id="copyAllParsedBtn" type="button" class="btn-sm btn-sm-yellow">📋 Copy</button>
+          <button id="toggleParsedBodyBtn" type="button" class="btn-sm">Chi tiết ▾</button>
+          <button id="copyAllParsedBtn" type="button" class="btn-sm btn-sm-yellow">Copy</button>
         </div>
       </div>
       <div class="sec-body">
@@ -903,17 +903,17 @@
           <div id="parsedFieldsList" style="display:flex; flex-direction:column; gap:5px;"></div>
         </div>
         <div style="display:flex; gap:5px; margin-top:8px; flex-wrap:wrap;">
-          <button id="fillParsedByIdBtn" type="button" class="btn-sm btn-sm-primary" title="Mở Edit &amp; Điền theo ID">🚀 Điền (ID)</button>
-          <button id="refillParsedLmsBtn" type="button" class="btn-sm btn-sm-yellow">✏️ Điền Form</button>
-          <button id="openFullParserTabBtn" type="button" class="btn-sm">✂️ Dashboard</button>
+          <button id="fillParsedByIdBtn" type="button" class="btn-sm btn-sm-primary" title="Mở Edit &amp; Điền theo ID">Điền (ID)</button>
+          <button id="refillParsedLmsBtn" type="button" class="btn-sm btn-sm-yellow">Điền Form</button>
+          <button id="openFullParserTabBtn" type="button" class="btn-sm">Dashboard ↗</button>
         </div>
       </div>
     </div>
 
     <div class="card logs">
       <div class="sec-head">
-        <span class="sec-head-title">🖥️ Logs</span>
-        <button id="clearLogsBtn" type="button" class="btn-sm">Xóa</button>
+        <span class="sec-head-title">Logs</span>
+        <button id="clearLogsBtn" type="button" class="btn-sm btn-sm-danger">Xóa</button>
       </div>
       <div class="sec-body">
         <div id="log_console">
