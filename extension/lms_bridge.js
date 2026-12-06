@@ -1,7 +1,7 @@
 (() => {
     'use strict';
 
-    const BRIDGE_VERSION = '20261204_v8';
+    const BRIDGE_VERSION = '20261206_v9';
     if (window.__MEP_LMS_VERSION__ === BRIDGE_VERSION && window.__MEP_LMS_API) return;
     window.__MEP_LMS_BRIDGE__ = true;
     window.__MEP_LMS_VERSION__ = BRIDGE_VERSION;
@@ -1243,41 +1243,14 @@
         if (editorElement.contains(targetP) && targetP.querySelectorAll('img').length === 0 && targetP.textContent.trim() === '') {
             targetP.remove();
         }
-        return true;
+        await nextFrames(1);
+        await sleep(25);
+        return editorElement.querySelectorAll('img').length > 0;
     }
 
-    async function insertIntoQuill(editorElement, textContent) {
+    async function insertIntoQuill(editorElement, textContent, options = {}) {
         if (!editorElement || !textContent) return false;
-        editorElement.focus();
-
-        Array.from(editorElement.children).forEach((child) => {
-            if (child.querySelectorAll('img').length === 0) {
-                child.remove();
-            } else {
-                Array.from(child.childNodes).forEach((node) => {
-                    if (node.nodeType === Node.TEXT_NODE) node.textContent = '';
-                });
-            }
-        });
-        await sleep(15);
-        editorElement.focus();
-
-        let leadP = null;
-        if (editorElement.children.length > 0) {
-            leadP = document.createElement('p');
-            leadP.appendChild(document.createElement('br'));
-            editorElement.insertBefore(leadP, editorElement.firstChild);
-            await sleep(10);
-        }
-        const selection = window.getSelection();
-        const range = document.createRange();
-        if (leadP) range.setStart(leadP, 0);
-        else range.setStart(editorElement, 0);
-        range.collapse(true);
-        selection.removeAllRanges();
-        selection.addRange(range);
-        await sleep(15);
-
+        const imagePosition = options && options.imagePosition === 'start' ? 'start' : 'end';
         const lines = textContent.replace(/\r/g, '').split('\n');
         let fullHtml = '';
         for (const line of lines) {
@@ -1288,11 +1261,98 @@
                 fullHtml += `<p>${formatted}</p>`;
             }
         }
-        document.execCommand('insertHTML', false, fullHtml);
-        if (leadP && editorElement.contains(leadP) && leadP.textContent.trim() === '' && leadP.querySelectorAll('img').length === 0) {
-            leadP.remove();
+        const clearNonImageContent = () => {
+            Array.from(editorElement.children).forEach((child) => {
+                if (child.querySelectorAll('img').length === 0) {
+                    child.remove();
+                } else {
+                    Array.from(child.childNodes).forEach((node) => {
+                        if (node.nodeType === Node.TEXT_NODE) node.textContent = '';
+                    });
+                }
+            });
+            Array.from(editorElement.childNodes).forEach((node) => {
+                if (node.nodeType === Node.TEXT_NODE) node.textContent = '';
+            });
+        };
+
+        try { editorElement.focus({ preventScroll: true }); } catch (_) { try { editorElement.focus(); } catch (__) {} }
+        clearNonImageContent();
+        await sleep(20);
+        // Remove empty placeholder <p><br></p> Quill MutationObserver may have inserted when no <img> exists
+        if (editorElement.querySelectorAll('img').length === 0) {
+            Array.from(editorElement.children).forEach((ch) => {
+                if (ch.querySelectorAll('img').length === 0 && (ch.textContent || '').trim() === '') {
+                    ch.remove();
+                }
+            });
         }
-        return true;
+        try { editorElement.focus({ preventScroll: true }); } catch (_) { try { editorElement.focus(); } catch (__) {} }
+
+        let anchorP = null;
+        if (editorElement.children.length > 0) {
+            anchorP = document.createElement('p');
+            anchorP.appendChild(document.createElement('br'));
+            if (imagePosition === 'start') {
+                editorElement.appendChild(anchorP);
+            } else {
+                editorElement.insertBefore(anchorP, editorElement.firstChild);
+            }
+            await sleep(15);
+        }
+        let execOk = false;
+        try {
+            const selection = window.getSelection();
+            const range = document.createRange();
+            if (anchorP) range.setStart(anchorP, 0);
+            else range.setStart(editorElement, 0);
+            range.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            await sleep(15);
+            execOk = !!document.execCommand('insertHTML', false, fullHtml);
+        } catch (_) {
+            execOk = false;
+        }
+        if (anchorP && editorElement.contains(anchorP) && anchorP.textContent.trim() === '' && anchorP.querySelectorAll('img').length === 0) {
+            anchorP.remove();
+        }
+        await sleep(20);
+
+        const wantsText = textContent.trim().length > 0;
+        const hasInsertedText = (editorElement.textContent || '').trim().length > 0;
+        if (wantsText && (!execOk || !hasInsertedText)) {
+            if (!hasInsertedText) {
+                // Direct DOM fallback: works reliably even when Chrome SidePanel or another OS window holds focus
+                clearNonImageContent();
+                const parserDiv = document.createElement('div');
+                parserDiv.innerHTML = fullHtml;
+                const newBlocks = Array.from(parserDiv.children);
+                if (newBlocks.length === 0) {
+                    const p = document.createElement('p');
+                    p.textContent = textContent;
+                    newBlocks.push(p);
+                }
+                const firstImgChild = Array.from(editorElement.children).find((ch) => ch.querySelectorAll('img').length > 0);
+                if (firstImgChild && imagePosition === 'end') {
+                    for (const blk of newBlocks) editorElement.insertBefore(blk, firstImgChild);
+                } else {
+                    for (const blk of newBlocks) editorElement.appendChild(blk);
+                }
+            }
+            editorElement.classList.remove('ql-blank');
+            try {
+                editorElement.dispatchEvent(new InputEvent('input', { bubbles: true, cancelable: false, inputType: 'insertFromPaste' }));
+            } catch (_) {
+                editorElement.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            editorElement.dispatchEvent(new Event('change', { bubbles: true }));
+        } else if (hasInsertedText) {
+            editorElement.classList.remove('ql-blank');
+        }
+        await nextFrames(1);
+        await sleep(25);
+        return (editorElement.textContent || '').trim().length > 0 || !wantsText;
     }
 
     function isEditorInteractiveVisible(ed) {
@@ -1316,7 +1376,10 @@
         simulateClick(clickTarget);
         for (let i = 0; i < 36; i++) {
             editor = wrapperEl.querySelector('.ql-editor');
-            if (editor && isEditorInteractiveVisible(editor)) return editor;
+            if (editor && isEditorInteractiveVisible(editor)) {
+                await nextFrames(1);
+                return editor;
+            }
             await sleep(40);
         }
         if (editor) {
@@ -1367,11 +1430,14 @@
             const editor = await findEditorFor('debai', typeCode, scope);
             if (editor) {
                 if (payload.debai) {
-                    await insertIntoQuill(editor, payload.debai);
+                    await insertIntoQuill(editor, payload.debai, { imagePosition: 'end' });
                     await sleep(25);
                 }
                 if (isFinalRun && payload.tikz_image) {
                     await insertTikzImageIntoQuill(editor, payload.tikz_image, 'end');
+                    if (payload.debai && (editor.textContent || '').trim().length === 0) {
+                        await insertIntoQuill(editor, payload.debai, { imagePosition: 'end' });
+                    }
                     await sleep(35);
                 }
             }
@@ -1387,11 +1453,14 @@
             const editor = await findEditorFor('loigiai', typeCode, scope);
             if (editor) {
                 if (payload.loigiai) {
-                    await insertIntoQuill(editor, payload.loigiai);
+                    await insertIntoQuill(editor, payload.loigiai, { imagePosition: 'start' });
                     await sleep(25);
                 }
                 if (isFinalRun && payload.tikz_image) {
                     await insertTikzImageIntoQuill(editor, payload.tikz_image, 'start');
+                    if (payload.loigiai && (editor.textContent || '').trim().length === 0) {
+                        await insertIntoQuill(editor, payload.loigiai, { imagePosition: 'start' });
+                    }
                     await sleep(35);
                 }
             }
@@ -1609,22 +1678,26 @@
             if (!ed) throw new Error(`Không tìm thấy ô '${c.field}' để xác nhận dữ liệu trước khi lưu!`);
             let hasText = (ed.textContent || '').trim().length > 0;
             let imgs = Array.from(ed.querySelectorAll('img'));
+            const imgPos = c.field === 'loigiai' ? 'start' : 'end';
 
-            // Targeted retry ONLY if a field ended up empty after single-pass fill
-            if (c.requiredText && !hasText && imgs.length === 0 && payload[c.field]) {
-                await insertIntoQuill(ed, payload[c.field]);
-                await sleep(35);
+            // Retry if required text is missing (even when an image is already present!)
+            if (c.requiredText && !hasText && payload[c.field]) {
+                await insertIntoQuill(ed, payload[c.field], { imagePosition: imgPos });
+                await sleep(45);
                 ed = await findEditorFor(c.field, typeCode, container) || ed;
                 hasText = (ed.textContent || '').trim().length > 0;
                 imgs = Array.from(ed.querySelectorAll('img'));
             }
-            if (c.requiredText && !hasText && imgs.length === 0) {
-                throw new Error(`Ô '${c.field}' vẫn đang trống sau khi điền!`);
-            }
             if (c.requiredImg) {
                 if (imgs.length === 0 && payload.tikz_image) {
-                    await insertTikzImageIntoQuill(ed, payload.tikz_image, c.field === 'debai' ? 'end' : 'start');
+                    await insertTikzImageIntoQuill(ed, payload.tikz_image, imgPos);
                     await sleep(45);
+                    if (c.requiredText && (ed.textContent || '').trim().length === 0 && payload[c.field]) {
+                        await insertIntoQuill(ed, payload[c.field], { imagePosition: imgPos });
+                        await sleep(35);
+                    }
+                    ed = await findEditorFor(c.field, typeCode, container) || ed;
+                    hasText = (ed.textContent || '').trim().length > 0;
                     imgs = Array.from(ed.querySelectorAll('img'));
                 }
                 if (imgs.length === 0) {
@@ -1636,6 +1709,9 @@
                     if (!stillBlob) break;
                     await sleep(120);
                 }
+            }
+            if (c.requiredText && !hasText) {
+                throw new Error(`Ô '${c.field}' chưa có nội dung văn bản sau khi điền!`);
             }
         }
     }

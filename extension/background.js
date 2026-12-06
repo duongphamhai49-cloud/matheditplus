@@ -2,7 +2,7 @@
 
 const DEFAULT_WS_URL = 'ws://127.0.0.1:5055/ws';
 const KEEPALIVE_ALARM = 'mep_ws_keepalive';
-const EXPECTED_BRIDGE_VERSION = '20261204_v8';
+const EXPECTED_BRIDGE_VERSION = '20261206_v9';
 const DEFAULT_DISCORD_WEBHOOK_URL = '';
 
 let wsUrl = DEFAULT_WS_URL;
