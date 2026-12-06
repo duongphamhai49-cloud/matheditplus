@@ -19,6 +19,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700;800&family=Radio+Canada+Big:wght@400;500;600;700&family=Source+Code+Pro:wght@500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
     <script>
         if (typeof pdfjsLib !== 'undefined') {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -622,6 +624,66 @@
             background-color: var(--mep-primary) !important;
             color: var(--mep-on-primary) !important;
             border-color: var(--mep-primary) !important;
+        }
+        .mep-content-grid {
+            display: block;
+            width: 100%;
+        }
+        .mep-content-grid.is-split {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 14px;
+            align-items: start;
+        }
+        @media (max-width: 780px) {
+            .mep-content-grid.is-split { grid-template-columns: 1fr; }
+        }
+        .mep-content-raw-col { min-width: 0; width: 100%; }
+        .mep-content-view-col { min-width: 0; width: 100%; display: none; }
+        .mep-content-grid.is-view .mep-content-raw-col { display: none; }
+        .mep-content-grid.is-view .mep-content-view-col { display: block; }
+        .mep-content-grid.is-split .mep-content-raw-col { display: block; }
+        .mep-content-grid.is-split .mep-content-view-col {
+            display: block;
+            position: sticky;
+            top: 72px;
+        }
+        .mep-content-grid.is-split textarea {
+            overflow-y: hidden !important;
+            resize: none !important;
+        }
+        .mep-math-view {
+            background-color: var(--mep-surface-low);
+            border: 1px solid var(--mep-outline-variant);
+            border-radius: var(--mep-radius-md);
+            padding: 12px 14px;
+            color: var(--mep-on-surface);
+            font-family: var(--mep-font-body);
+            font-size: 14.5px;
+            line-height: 1.7;
+            word-break: break-word;
+        }
+        [data-theme="dark"] .mep-math-view { background-color: var(--mep-surface); }
+        .mep-math-line { margin: 0 0 6px 0; }
+        .mep-math-line:last-child { margin-bottom: 0; }
+        .mep-math-spacer { height: 8px; }
+        .mep-math-fallback {
+            font-family: var(--mep-font-mono);
+            background-color: var(--mep-lightblue-container);
+            color: var(--mep-on-lightblue-container);
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .mep-blank-pill {
+            display: inline-block;
+            padding: 0 8px;
+            border-bottom: 2px solid var(--mep-primary);
+            background-color: var(--mep-lightblue-container);
+            color: var(--mep-on-lightblue-container);
+            border-radius: 4px;
+            font-weight: 700;
+            margin: 0 2px;
         }
 
         .parsed-fields-details {
@@ -1847,6 +1909,87 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
             window.scrollTo(0, savedY);
         }
 
+        window._dashFieldModeMap = {};
+
+        function renderMathViewHTML(rawText) {
+            const text = String(rawText || '');
+            if (!text.trim()) return '<div style="color:var(--mep-on-surface-variant);font-style:italic;">(Trống)</div>';
+            const lines = text.replace(/\r/g, '').split('\n');
+            const renderExpr = (expr, displayMode) => {
+                if (typeof window.katex !== 'undefined' && typeof window.katex.renderToString === 'function') {
+                    try {
+                        return window.katex.renderToString(expr.trim(), { displayMode: !!displayMode, throwOnError: false, strict: false });
+                    } catch (_) {}
+                }
+                return `<span class="mep-math-fallback">${escapeHtmlText(expr.trim())}</span>`;
+            };
+            const renderInlineSegment = (line) => {
+                const tokens = [];
+                let safe = line.replace(/\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|\$([^$\n]+?)\$/g, (_, d1, d2, i1, i2) => {
+                    const isDisp = d1 !== undefined || d2 !== undefined;
+                    const expr = d1 ?? d2 ?? i1 ?? i2 ?? '';
+                    const idx = tokens.length;
+                    tokens.push(renderExpr(expr, isDisp));
+                    return `\x00MATH${idx}\x00`;
+                });
+                safe = escapeHtmlText(safe);
+                safe = safe.replace(/__([^_\n]+)__/g, '<span class="mep-blank-pill">$1</span>');
+                safe = safe.replace(/____/g, '<span class="mep-blank-pill">____</span>');
+                safe = safe.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+                safe = safe.replace(/\x00MATH(\d+)\x00/g, (_, idx) => tokens[parseInt(idx, 10)] || '');
+                return safe;
+            };
+            return lines.map((ln) => (!ln.trim() ? '<div class="mep-math-spacer"></div>' : `<p class="mep-math-line">${renderInlineSegment(ln)}</p>`)).join('');
+        }
+
+        function refreshDashContentView(suffix) {
+            const ta = document.getElementById(`txt_${suffix}`);
+            const viewEl = document.getElementById(`view_${suffix}`);
+            if (ta && viewEl) viewEl.innerHTML = renderMathViewHTML(ta.value);
+        }
+
+        function setDashContentFieldMode(suffix, mode) {
+            const grid = document.getElementById(`grid_${suffix}`);
+            const viewBtn = document.getElementById(`btn_view_${suffix}`);
+            const editBtn = document.getElementById(`btn_edit_${suffix}`);
+            const cid = document.getElementById(`container_${suffix}`);
+            const ta = document.getElementById(`txt_${suffix}`);
+            if (!grid) return;
+
+            const prev = window._dashFieldModeMap[suffix] || 'raw';
+            const next = (prev === mode) ? 'raw' : mode;
+            window._dashFieldModeMap[suffix] = next;
+
+            if (next !== 'raw' && cid && cid.style.display === 'none') {
+                cid.style.display = 'block';
+            }
+            grid.classList.remove('is-view', 'is-split');
+            if (next === 'view') grid.classList.add('is-view');
+            if (next === 'split') grid.classList.add('is-split');
+
+            if (viewBtn) {
+                const isV = next === 'view';
+                viewBtn.classList.toggle('tikz-edit-toggle-active', isV);
+                viewBtn.textContent = isV ? '📝 Raw' : '👁️ View';
+            }
+            if (editBtn) {
+                const isS = next === 'split';
+                editBtn.classList.toggle('tikz-edit-toggle-active', isS);
+                editBtn.textContent = isS ? '✓ Đóng sửa' : '✏️ Sửa';
+            }
+            refreshDashContentView(suffix);
+            if (ta && (next === 'raw' || next === 'split')) {
+                autoResizeParseField(ta);
+                if (next === 'split') ta.focus();
+            }
+        }
+
+        function onDashContentInput(suffix, ta) {
+            autoResizeParseField(ta);
+            if (suffix !== 'full_debai') updateRawInputFromFields();
+            refreshDashContentView(suffix);
+        }
+
         function formatFullPrompt(data) {
             if (!data) return '';
             const typeCode = data.typeCode || 'UNKNOWN';
@@ -1969,8 +2112,11 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
                 const cid = `container_${suffix}`;
                 if (suffix === 'tikz') {
                     textHtml += `<div class="field-group"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;"><strong style="color:var(--mep-on-surface);font-size:13.5px;font-family:var(--mep-font-headline);">${label}</strong><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" id="tikz_field_edit_btn" class="btn-colored-copy ${window._dashFieldTikzEdit ? 'tikz-edit-toggle-active' : 'mep-btn-blue-soft'}" onclick="toggleDashFieldTikzEdit()">${window._dashFieldTikzEdit ? '✓ Đóng sửa' : '✏️ Sửa'}</button><button class="btn-copy-header" style="padding:4px 7px;" onclick="toggleSingle(this, '${cid}', '${tid}')" title="Mở rộng / Thu gọn"><svg style="transition:transform 0.25s ease;transform:rotate(180deg);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></button><button class="btn-colored-copy ${btnCls}" onclick="copyValue('${tid}', this)">${btnLabel}</button></div></div><div id="${cid}" style="display:block;margin-top:6px;"><div id="dash_field_tikz_grid" class="tikz-split-grid ${window._dashFieldTikzEdit ? 'is-split' : ''}"><div style="min-width:0;width:100%;"><textarea id="${tid}" class="tikz-code-noscroll" spellcheck="false" oninput="onDashTikzCodeEdit(this, 'field')">${escapeHtmlText(val)}</textarea></div><div id="dash_field_tikz_img_col" class="tikz-split-img-col" style="display:${window._dashFieldTikzEdit ? 'block' : 'none'};"></div></div></div></div>`;
-                } else {
+                } else if (suffix === 'meta') {
                     textHtml += `<div class="field-group"><div style="display:flex;justify-content:space-between;align-items:center;"><strong style="color:var(--mep-on-surface);font-size:13.5px;font-family:var(--mep-font-headline);">${label}</strong><div style="display:flex;gap:6px;align-items:center;"><button class="btn-copy-header" style="padding:4px 7px;" onclick="toggleSingle(this, '${cid}', '${tid}')" title="Mở rộng / Thu gọn"><svg style="transition:transform 0.25s ease;transform:rotate(180deg);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></button><button class="btn-colored-copy ${btnCls}" onclick="copyValue('${tid}', this)">${btnLabel}</button></div></div><div id="${cid}" style="display:block;margin-top:6px;"><textarea id="${tid}" style="height:auto;overflow:hidden;resize:none;" spellcheck="false" oninput="autoResizeParseField(this); updateRawInputFromFields()">${escapeHtmlText(val)}</textarea></div></div>`;
+                } else {
+                    window._dashFieldModeMap[suffix] = 'raw';
+                    textHtml += `<div class="field-group"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;"><strong style="color:var(--mep-on-surface);font-size:13.5px;font-family:var(--mep-font-headline);">${label}</strong><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" id="btn_view_${suffix}" class="btn-colored-copy" onclick="setDashContentFieldMode('${suffix}', 'view')">👁️ View</button><button type="button" id="btn_edit_${suffix}" class="btn-colored-copy mep-btn-blue-soft" onclick="setDashContentFieldMode('${suffix}', 'split')">✏️ Sửa</button><button class="btn-copy-header" style="padding:4px 7px;" onclick="toggleSingle(this, '${cid}', '${tid}')" title="Mở rộng / Thu gọn"><svg style="transition:transform 0.25s ease;transform:rotate(180deg);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></button><button class="btn-colored-copy ${btnCls}" onclick="copyValue('${tid}', this)">${btnLabel}</button></div></div><div id="${cid}" style="display:block;margin-top:6px;"><div id="grid_${suffix}" class="mep-content-grid"><div class="mep-content-raw-col"><textarea id="${tid}" style="height:auto;overflow:hidden;resize:none;" spellcheck="false" oninput="onDashContentInput('${suffix}', this)">${escapeHtmlText(val)}</textarea></div><div class="mep-content-view-col"><div id="view_${suffix}" class="mep-math-view"></div></div></div></div></div>`;
                 }
                 btnHtml += `<button class="btn-colored-copy ${btnCls}" onclick="copyValue('${tid}', this)">${btnLabel}</button>`;
             };
@@ -1992,7 +2138,8 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
 
             const fullPromptVal = formatFullPrompt(d);
             if (fullPromptVal) {
-                textHtml = `<div class="field-group" style="border-color:var(--mep-primary);"><div style="display:flex;justify-content:space-between;align-items:center;"><strong style="color:var(--mep-primary);font-size:13.5px;font-family:var(--mep-font-headline);">📋 Đề bài đầy đủ</strong><div style="display:flex;gap:6px;align-items:center;"><button class="btn-copy-header" style="padding:4px 7px;" onclick="toggleSingle(this, 'container_full_debai', 'txt_full_debai')" title="Mở rộng / Thu gọn"><svg style="transition:transform 0.25s ease;transform:rotate(180deg);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></button><button class="btn-colored-copy mep-btn-primary-strong" onclick="copyValue('txt_full_debai', this)">COPY ĐỀ BÀI</button></div></div><div id="container_full_debai" style="display:block;margin-top:6px;"><textarea id="txt_full_debai" style="height:auto;overflow:hidden;resize:none;" spellcheck="false" oninput="autoResizeParseField(this)">${escapeHtmlText(fullPromptVal)}</textarea></div></div>` + textHtml;
+                window._dashFieldModeMap['full_debai'] = 'raw';
+                textHtml = `<div class="field-group" style="border-color:var(--mep-primary);"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;"><strong style="color:var(--mep-primary);font-size:13.5px;font-family:var(--mep-font-headline);">📋 Đề bài đầy đủ</strong><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" id="btn_view_full_debai" class="btn-colored-copy" onclick="setDashContentFieldMode('full_debai', 'view')">👁️ View</button><button type="button" id="btn_edit_full_debai" class="btn-colored-copy mep-btn-blue-soft" onclick="setDashContentFieldMode('full_debai', 'split')">✏️ Sửa</button><button class="btn-copy-header" style="padding:4px 7px;" onclick="toggleSingle(this, 'container_full_debai', 'txt_full_debai')" title="Mở rộng / Thu gọn"><svg style="transition:transform 0.25s ease;transform:rotate(180deg);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></button><button class="btn-colored-copy mep-btn-primary-strong" onclick="copyValue('txt_full_debai', this)">COPY ĐỀ BÀI</button></div></div><div id="container_full_debai" style="display:block;margin-top:6px;"><div id="grid_full_debai" class="mep-content-grid"><div class="mep-content-raw-col"><textarea id="txt_full_debai" style="height:auto;overflow:hidden;resize:none;" spellcheck="false" oninput="onDashContentInput('full_debai', this)">${escapeHtmlText(fullPromptVal)}</textarea></div><div class="mep-content-view-col"><div id="view_full_debai" class="mep-math-view"></div></div></div></div></div>` + textHtml;
             }
 
             btnHtml += `<button id="dashFillLmsBtn" class="btn-colored-copy mep-btn-primary" onclick="fillParsedToLmsDash(this)">🚀 ĐIỀN LMS</button>`;
@@ -2057,6 +2204,7 @@ Vẽ hình ( @latex-hinh-ve ): Dựa trên đề và lời giải đã chốt �
             if (fullTxt) {
                 fullTxt.value = formatFullPrompt(d);
                 autoResizeParseField(fullTxt);
+                refreshDashContentView('full_debai');
             }
         }
 

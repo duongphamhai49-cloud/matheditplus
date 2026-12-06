@@ -10,6 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700;800&family=Radio+Canada+Big:wght@400;500;600;700&family=Source+Code+Pro:wght@500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23006398'/><text x='50' y='67' font-size='48' font-family='system-ui, sans-serif' font-weight='900' fill='%23ffffff' text-anchor='middle'>DP</text></svg>" type="image/svg+xml">
     <script>
         (function () {
@@ -846,6 +848,63 @@
             background-color: var(--mep-primary) !important;
             color: var(--mep-on-primary) !important;
             border-color: var(--mep-primary) !important;
+        }
+        .mep-content-grid { display: block; width: 100%; }
+        .mep-content-grid.is-split {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 14px;
+            align-items: start;
+        }
+        @media (max-width: 780px) {
+            .mep-content-grid.is-split { grid-template-columns: 1fr; }
+        }
+        .mep-content-raw-col { min-width: 0; width: 100%; }
+        .mep-content-view-col { min-width: 0; width: 100%; display: none; }
+        .mep-content-grid.is-view .mep-content-raw-col { display: none; }
+        .mep-content-grid.is-view .mep-content-view-col { display: block; }
+        .mep-content-grid.is-split .mep-content-raw-col { display: block; }
+        .mep-content-grid.is-split .mep-content-view-col {
+            display: block;
+            position: sticky;
+            top: 72px;
+        }
+        .mep-content-grid.is-split textarea {
+            overflow-y: hidden !important;
+            resize: none !important;
+        }
+        .mep-math-view {
+            background-color: var(--mep-surface-low);
+            border: 1px solid var(--mep-outline-variant);
+            border-radius: var(--mep-radius-md);
+            padding: 12px 14px;
+            color: var(--mep-on-surface);
+            font-family: var(--mep-font-body);
+            font-size: 14.5px;
+            line-height: 1.7;
+            word-break: break-word;
+        }
+        [data-theme="dark"] .mep-math-view { background-color: var(--mep-surface); }
+        .mep-math-line { margin: 0 0 6px 0; }
+        .mep-math-line:last-child { margin-bottom: 0; }
+        .mep-math-spacer { height: 8px; }
+        .mep-math-fallback {
+            font-family: var(--mep-font-mono);
+            background-color: var(--mep-lightblue-container);
+            color: var(--mep-on-lightblue-container);
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .mep-blank-pill {
+            display: inline-block;
+            padding: 0 8px;
+            border-bottom: 2px solid var(--mep-primary);
+            background-color: var(--mep-lightblue-container);
+            color: var(--mep-on-lightblue-container);
+            border-radius: 4px;
+            font-weight: 700;
+            margin: 0 2px;
         }
 
         .dp-backup-card {
@@ -1725,6 +1784,108 @@
         }
 
         window._dpTikzStateMap = {};
+        window._dpContentModeMap = {};
+
+        function renderMathViewHTML(rawText) {
+            const text = String(rawText || '');
+            if (!text.trim()) return '<div style="color:var(--mep-on-surface-variant);font-style:italic;">(Trống)</div>';
+            const lines = text.replace(/\r/g, '').split('\n');
+            const renderExpr = (expr, displayMode) => {
+                if (typeof window.katex !== 'undefined' && typeof window.katex.renderToString === 'function') {
+                    try {
+                        return window.katex.renderToString(expr.trim(), { displayMode: !!displayMode, throwOnError: false, strict: false });
+                    } catch (_) {}
+                }
+                return `<span class="mep-math-fallback">${escapeHtmlText(expr.trim())}</span>`;
+            };
+            const renderInlineSegment = (line) => {
+                const tokens = [];
+                let safe = line.replace(/\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|\$([^$\n]+?)\$/g, (_, d1, d2, i1, i2) => {
+                    const isDisp = d1 !== undefined || d2 !== undefined;
+                    const expr = d1 ?? d2 ?? i1 ?? i2 ?? '';
+                    const idx = tokens.length;
+                    tokens.push(renderExpr(expr, isDisp));
+                    return `\x00MATH${idx}\x00`;
+                });
+                safe = escapeHtmlText(safe);
+                safe = safe.replace(/__([^_\n]+)__/g, '<span class="mep-blank-pill">$1</span>');
+                safe = safe.replace(/____/g, '<span class="mep-blank-pill">____</span>');
+                safe = safe.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+                safe = safe.replace(/\x00MATH(\d+)\x00/g, (_, idx) => tokens[parseInt(idx, 10)] || '');
+                return safe;
+            };
+            return lines.map((ln) => (!ln.trim() ? '<div class="mep-math-spacer"></div>' : `<p class="mep-math-line">${renderInlineSegment(ln)}</p>`)).join('');
+        }
+
+        function refreshDpContentView(index, suffix) {
+            const ta = document.getElementById(`txt_${index}_${suffix}`);
+            const viewEl = document.getElementById(`view_${index}_${suffix}`);
+            if (ta && viewEl) viewEl.innerHTML = renderMathViewHTML(ta.value);
+        }
+
+        function setDpContentFieldMode(index, suffix, mode, event) {
+            if (event) event.stopPropagation();
+            const key = `${index}_${suffix}`;
+            const grid = document.getElementById(`grid_${index}_${suffix}`);
+            const viewBtn = document.getElementById(`btn_view_${index}_${suffix}`);
+            const editBtn = document.getElementById(`btn_edit_${index}_${suffix}`);
+            const cid = document.getElementById(`container_${index}_${suffix}`);
+            const ta = document.getElementById(`txt_${index}_${suffix}`);
+            if (!grid) return;
+
+            const prev = window._dpContentModeMap[key] || 'raw';
+            const next = (prev === mode) ? 'raw' : mode;
+            window._dpContentModeMap[key] = next;
+
+            if (next !== 'raw' && cid && cid.style.display === 'none') {
+                cid.style.display = 'block';
+            }
+            grid.classList.remove('is-view', 'is-split');
+            if (next === 'view') grid.classList.add('is-view');
+            if (next === 'split') grid.classList.add('is-split');
+
+            if (viewBtn) {
+                const isV = next === 'view';
+                viewBtn.classList.toggle('dp-tikz-edit-active', isV);
+                viewBtn.textContent = isV ? '📝 Raw' : '👁️ View';
+            }
+            if (editBtn) {
+                const isS = next === 'split';
+                editBtn.classList.toggle('dp-tikz-edit-active', isS);
+                editBtn.textContent = isS ? '✓ Đóng sửa' : '✏️ Sửa';
+            }
+            if (ta) {
+                if (next === 'split') ta.removeAttribute('readonly');
+            }
+            refreshDpContentView(index, suffix);
+            if (ta && (next === 'raw' || next === 'split')) {
+                autoResize(ta);
+                if (next === 'split') ta.focus();
+            }
+        }
+
+        function onDpContentInput(index, suffix, ta) {
+            autoResize(ta);
+            const d = window.allParsedData[index];
+            if (d) {
+                if (suffix === 'debai') d.debai = ta.value;
+                else if (suffix === 'goiy') d.goiy = ta.value;
+                else if (suffix === 'loigiai') d.loigiai = ta.value;
+                else if (/^opt(\d)$/.test(suffix)) {
+                    const oi = parseInt(suffix.slice(3), 10);
+                    if (Array.isArray(d.options)) d.options[oi] = ta.value;
+                }
+                if (suffix === 'debai' || /^opt\d$/.test(suffix)) {
+                    const fullTa = document.getElementById(`txt_${index}_full_debai`);
+                    if (fullTa) {
+                        fullTa.value = formatFullPrompt({ typeCode: d.typeCode, debai: d.debai, options: d.options || [] });
+                        autoResize(fullTa);
+                        refreshDpContentView(index, 'full_debai');
+                    }
+                }
+            }
+            refreshDpContentView(index, suffix);
+        }
 
         function autoResizeDpTikzNoScroll(ta) {
             if (!ta) return;
@@ -3861,7 +4022,7 @@
                             </div>
                         </div>
                     `;
-                } else {
+                } else if (idSuffix === 'meta') {
                     textHtml += `
                         <div class="field-group">
                             <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -3877,6 +4038,35 @@
                             </div>
                             <div id="${containerId}" style="display: none; margin-top: 8px;">
                                 <textarea id="${textId}" readonly oninput="autoResize(this)">${escapeHtmlText(value)}</textarea>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    window._dpContentModeMap[`${index}_${idSuffix}`] = 'raw';
+                    textHtml += `
+                        <div class="field-group">
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                                <label>${label}</label>
+                                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                    <button id="btn_view_${index}_${idSuffix}" type="button" class="btn-colored-copy" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, '${idSuffix}', 'view', event)">👁️ View</button>
+                                    <button id="btn_edit_${index}_${idSuffix}" type="button" class="btn-colored-copy mep-btn-blue-soft" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, '${idSuffix}', 'split', event)">✏️ Sửa</button>
+                                    <button class="btn-copy-header" style="padding: 4px 7px;" onclick="toggleSingle(this, '${containerId}', '${textId}')" title="Mở rộng / Thu gọn">
+                                        <svg style="transition: transform 0.25s ease;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                    </button>
+                                    <button class="btn-colored-copy ${btnCls}" style="font-size: 12px; padding: 4px 10px;" onclick="copyValue(this, '${textId}')" title="Copy ${label}">
+                                        ${btnLabel}
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="${containerId}" style="display: none; margin-top: 8px;">
+                                <div id="grid_${index}_${idSuffix}" class="mep-content-grid">
+                                    <div class="mep-content-raw-col">
+                                        <textarea id="${textId}" readonly spellcheck="false" oninput="onDpContentInput(${index}, '${idSuffix}', this)">${escapeHtmlText(value)}</textarea>
+                                    </div>
+                                    <div class="mep-content-view-col">
+                                        <div id="view_${index}_${idSuffix}" class="mep-math-view"></div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     `;
@@ -3916,11 +4106,14 @@
             if (fullPromptVal) {
                 const fullTextId = `txt_${index}_full_debai`;
                 const fullContainerId = `container_${index}_full_debai`;
+                window._dpContentModeMap[`${index}_full_debai`] = 'raw';
                 textHtml = `
                     <div class="field-group" style="border-color: var(--mep-primary);">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
                             <label class="dp-full-label">📋 Đề bài đầy đủ</label>
-                            <div style="display: flex; gap: 6px; align-items: center;">
+                            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                <button id="btn_view_${index}_full_debai" type="button" class="btn-colored-copy" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, 'full_debai', 'view', event)">👁️ View</button>
+                                <button id="btn_edit_${index}_full_debai" type="button" class="btn-colored-copy mep-btn-blue-soft" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, 'full_debai', 'split', event)">✏️ Sửa</button>
                                 <button class="btn-copy-header dp-full-toggle" onclick="toggleSingle(this, '${fullContainerId}', '${fullTextId}')" title="Mở rộng / Thu gọn">
                                     <svg style="transition: transform 0.25s ease;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
                                 </button>
@@ -3930,7 +4123,14 @@
                             </div>
                         </div>
                         <div id="${fullContainerId}" style="display: none; margin-top: 8px;">
-                            <textarea id="${fullTextId}" style="height: auto; overflow: hidden; resize: none;" spellcheck="false" oninput="autoResize(this)">${fullPromptVal}</textarea>
+                            <div id="grid_${index}_full_debai" class="mep-content-grid">
+                                <div class="mep-content-raw-col">
+                                    <textarea id="${fullTextId}" style="height: auto; overflow: hidden; resize: none;" spellcheck="false" oninput="onDpContentInput(${index}, 'full_debai', this)">${fullPromptVal}</textarea>
+                                </div>
+                                <div class="mep-content-view-col">
+                                    <div id="view_${index}_full_debai" class="mep-math-view"></div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 ` + textHtml;
