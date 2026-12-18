@@ -18,6 +18,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import unicodedata
 import uuid
 from urllib.parse import parse_qs, urlparse
 
@@ -630,6 +631,21 @@ def _race_remote_tikz_pdf(full_tex, compiler):
         return None, None, " | ".join(errors) or "Không thể biên dịch mã LaTeX/TikZ."
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
+
+
+def is_no_image_tikz(code):
+    if not code or not isinstance(code, str):
+        return False
+    normalized = (
+        "".join(
+            ch
+            for ch in unicodedata.normalize("NFD", code)
+            if unicodedata.category(ch) != "Mn"
+        )
+        .replace("đ", "d")
+        .replace("Đ", "D")
+    )
+    return bool(re.search(r"khong\s+co\s+hinh", normalized, re.IGNORECASE))
 
 
 def compile_tikz_to_png_base64(raw_code, dpi=220):
@@ -1464,6 +1480,18 @@ class MathEditPlusHandler(BaseHTTPRequestHandler):
                 if (not question_id and not use_open) or not parsed_data:
                     self._write_json({"status": "error", "message": "Thiếu ID hoặc parsed_data để điền LMS"})
                     return
+
+                if isinstance(parsed_data, dict) and (
+                    parsed_data.get("tikz_no_image")
+                    or is_no_image_tikz(parsed_data.get("tikz_latex"))
+                ):
+                    parsed_data = dict(parsed_data)
+                    parsed_data["tikz_image"] = ""
+                    parsed_data["tikz_no_image"] = True
+                    log(
+                        f"ℹ️ Câu {question_id or '(form đang mở)'} có TikZ 'KHÔNG CÓ HÌNH' — bỏ qua dán ảnh.",
+                        "INFO",
+                    )
 
                 log(f"LMS: Mở Edit, điền & lưu câu {question_id or '(form đang mở)'} ({parsed_data.get('typeCode', 'N/A')})...", "ACTION")
                 res = HUB.run_command(

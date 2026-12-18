@@ -7,7 +7,7 @@
     <title>MathEditPlus — Data Processor</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700;800&family=Radio+Canada+Big:wght@400;500;600;700&family=Source+Code+Pro:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
@@ -77,9 +77,9 @@
             --mep-outline: #707881;
             --mep-outline-variant: #bfc7d2;
 
-            --mep-font-headline: "Mulish", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            --mep-font-body: "Radio Canada Big", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            --mep-font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
+            --mep-font-headline: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            --mep-font-body: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            --mep-font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, SFMono-Regular, monospace;
 
             --mep-space-xs: 4px;
             --mep-space-sm: 8px;
@@ -97,6 +97,35 @@
             --mep-duration-fast: 120ms;
             --mep-ease-out: ease-out;
             --mep-shadow-float: 0 8px 24px rgba(20, 28, 36, 0.08);
+
+            /* TikZ / LaTeX syntax highlighting tokens (Light) */
+            --mep-code-bg: #ffffff;
+            --mep-code-gutter-bg: #f3f7fc;
+            --mep-code-gutter-border: #dce5f1;
+            --mep-code-gutter-text: #8c9bb0;
+            --mep-code-gutter-active: #006398;
+            --mep-code-text: #1e293b;
+            --mep-code-comment: #4d7c5b;
+            --mep-code-env: #9333ea;
+            --mep-code-env-name: #6b21a8;
+            --mep-code-cmd: #005cc5;
+            --mep-code-tex: #0d7490;
+            --mep-code-kw: #c2410c;
+            --mep-code-op: #b45309;
+            --mep-code-num: #047857;
+            --mep-code-math: #9a3412;
+            --mep-code-math-delim: #b45309;
+            --mep-code-math-bg: rgba(247, 190, 29, 0.14);
+            --mep-code-brace: #b45309;
+            --mep-code-bracket: #7c3aed;
+            --mep-code-paren: #0284c7;
+            --mep-code-opt: #be185d;
+            --mep-code-color: #a21caf;
+            --mep-code-selection: rgba(84, 179, 248, 0.28);
+            --mep-code-caret: #0f172a;
+            --mep-code-find-bg: rgba(250, 204, 21, 0.48);
+            --mep-code-find-active-bg: #f59e0b;
+            --mep-code-find-active-fg: #111827;
 
             --bg-color: var(--mep-background);
             --card-bg: var(--mep-surface-lowest);
@@ -152,6 +181,35 @@
 
             --mep-shadow-float: 0 8px 24px rgba(0, 0, 0, 0.35);
             --card-bg: var(--mep-surface-container);
+
+            /* TikZ / LaTeX syntax highlighting tokens (Dark) */
+            --mep-code-bg: #0b1117;
+            --mep-code-gutter-bg: #111a26;
+            --mep-code-gutter-border: #253347;
+            --mep-code-gutter-text: #64748b;
+            --mep-code-gutter-active: #54b3f8;
+            --mep-code-text: #e2e8f0;
+            --mep-code-comment: #7fa686;
+            --mep-code-env: #c084fc;
+            --mep-code-env-name: #e9d5ff;
+            --mep-code-cmd: #60a5fa;
+            --mep-code-tex: #2dd4bf;
+            --mep-code-kw: #fb923c;
+            --mep-code-op: #fdba74;
+            --mep-code-num: #6ee7b7;
+            --mep-code-math: #fde68a;
+            --mep-code-math-delim: #fbbf24;
+            --mep-code-math-bg: rgba(251, 191, 36, 0.12);
+            --mep-code-brace: #fbbf24;
+            --mep-code-bracket: #c4b5fd;
+            --mep-code-paren: #7dd3fc;
+            --mep-code-opt: #f472b6;
+            --mep-code-color: #f0abfc;
+            --mep-code-selection: rgba(84, 179, 248, 0.34);
+            --mep-code-caret: #f8fafc;
+            --mep-code-find-bg: rgba(250, 204, 21, 0.32);
+            --mep-code-find-active-bg: #f59e0b;
+            --mep-code-find-active-fg: #0b1117;
         }
 
         *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -168,7 +226,7 @@
         .mep-header {
             position: sticky;
             top: 0;
-            z-index: 20;
+            z-index: 9500;
             background-color: var(--mep-surface);
             border-bottom: 1px solid var(--mep-outline-variant);
         }
@@ -293,8 +351,20 @@
             border-color: var(--mep-outline-variant) !important;
         }
         [data-theme="dark"] .mep-btn-blue-soft {
-            background-color: var(--mep-primary-container) !important;
-            color: var(--mep-on-primary-container) !important;
+            background-color: #132a42 !important;
+            color: #bae6fd !important;
+            border-color: #284b6e !important;
+        }
+        .mep-btn-blue-mid {
+            background-color: #8ccaff !important;
+            color: #00223a !important;
+            border-color: #54b3f8 !important;
+            font-weight: 700;
+        }
+        [data-theme="dark"] .mep-btn-blue-mid {
+            background-color: #03588c !important;
+            color: #e7f2ff !important;
+            border-color: #38bdf8 !important;
         }
         .mep-btn-yellow,
         .btn-copy-header {
@@ -305,7 +375,10 @@
         .mep-btn-danger {
             background-color: var(--mep-error-container) !important;
             color: var(--mep-on-error-container) !important;
-            border-color: transparent !important;
+            border-color: rgba(185, 26, 36, 0.35) !important;
+        }
+        [data-theme="dark"] .mep-btn-danger {
+            border-color: rgba(255, 137, 130, 0.4) !important;
         }
 
         .verb-search-btn {
@@ -468,39 +541,47 @@
 
         .meta-chapter { background-color: var(--mep-lightblue-container); border-color: var(--mep-outline-variant); }
         .meta-chapter .meta-chip-label { color: var(--mep-on-lightblue-container); }
-        .meta-iid { background-color: var(--mep-lightblue-container); border-color: var(--mep-outline-variant); }
-        .meta-iid .meta-chip-label { color: var(--mep-on-lightblue-container); }
-        .meta-iid .meta-chip-val { font-family: var(--mep-font-mono); font-weight: 700; color: var(--mep-on-lightblue-container); }
-        .meta-verb { background-color: var(--mep-yellow-container); border-color: var(--mep-outline-variant); }
-        .meta-verb .meta-chip-label, .meta-verb .meta-chip-val { color: var(--mep-on-yellow-container); }
-        .meta-tag { background-color: var(--mep-surface-lowest); border-color: var(--mep-outline-variant); }
+        .meta-iid,
+        .meta-kct { background-color: #a8d8ff; border-color: #5cb2f6; }
+        .meta-iid .meta-chip-label,
+        .meta-kct .meta-chip-label { color: #002945; }
+        .meta-iid .meta-chip-val { font-family: var(--mep-font-mono); font-weight: 700; color: #00223a; }
+        .meta-kct .meta-chip-val { color: #00223a; }
+        .meta-verb { background-color: #ffffff; border: 1.5px solid #475569; }
+        .meta-verb .meta-chip-label { color: #1e293b; }
+        .meta-verb .meta-chip-val { color: #0f172a; font-weight: 700; }
+        .meta-tag { background-color: #ffffff; border-color: var(--mep-outline-variant); }
         .meta-tag .meta-chip-label { color: var(--mep-on-surface-variant); }
-        .meta-diff-m1 { background-color: var(--mep-success-container); border-color: transparent; }
+        .meta-diff-m1 { background-color: var(--mep-success-container); border-color: rgba(0, 108, 73, 0.3); }
         .meta-diff-m1 .meta-chip-label, .meta-diff-m1 .meta-chip-val { color: var(--mep-on-success-container); }
-        .meta-diff-m2 { background-color: var(--mep-yellow-container); border-color: transparent; }
+        .meta-diff-m2 { background-color: var(--mep-yellow-container); border-color: rgba(150, 114, 0, 0.35); }
         .meta-diff-m2 .meta-chip-label, .meta-diff-m2 .meta-chip-val { color: var(--mep-on-yellow-container); }
-        .meta-diff-m3 { background-color: var(--mep-error-container); border-color: transparent; }
+        .meta-diff-m3 { background-color: var(--mep-error-container); border-color: rgba(185, 26, 36, 0.35); }
         .meta-diff-m3 .meta-chip-label, .meta-diff-m3 .meta-chip-val { color: var(--mep-on-error-container); }
         .meta-default { background-color: var(--mep-surface-lowest); border-color: var(--mep-outline-variant); }
         .meta-default .meta-chip-label { color: var(--mep-on-surface-variant); }
 
         [data-theme="dark"] .meta-chip { background-color: var(--mep-surface); border-color: var(--mep-outline-variant); }
-        [data-theme="dark"] .meta-chapter,
-        [data-theme="dark"] .meta-iid { background-color: var(--mep-primary-container); }
+        [data-theme="dark"] .meta-chapter { background-color: #132a42; border-color: #284b6e; }
         [data-theme="dark"] .meta-chapter .meta-chip-label,
-        [data-theme="dark"] .meta-chapter .meta-chip-val,
+        [data-theme="dark"] .meta-chapter .meta-chip-val { color: #cfe6ff; }
+        [data-theme="dark"] .meta-iid,
+        [data-theme="dark"] .meta-kct { background-color: #035382; border-color: #38bdf8; }
         [data-theme="dark"] .meta-iid .meta-chip-label,
-        [data-theme="dark"] .meta-iid .meta-chip-val { color: var(--mep-on-primary-container); }
-        [data-theme="dark"] .meta-verb,
-        [data-theme="dark"] .meta-diff-m2 { background-color: var(--mep-warning-container); }
+        [data-theme="dark"] .meta-iid .meta-chip-val,
+        [data-theme="dark"] .meta-kct .meta-chip-label,
+        [data-theme="dark"] .meta-kct .meta-chip-val { color: #e7f2ff; }
+        [data-theme="dark"] .meta-verb { background-color: var(--mep-surface); border: 1.5px solid #94a3b8; }
         [data-theme="dark"] .meta-verb .meta-chip-label,
-        [data-theme="dark"] .meta-verb .meta-chip-val,
+        [data-theme="dark"] .meta-verb .meta-chip-val { color: #f1f5f9; }
+        [data-theme="dark"] .meta-tag { background-color: var(--mep-surface); border-color: var(--mep-outline-variant); }
+        [data-theme="dark"] .meta-diff-m2 { background-color: var(--mep-warning-container); border-color: rgba(247, 190, 29, 0.35); }
         [data-theme="dark"] .meta-diff-m2 .meta-chip-label,
         [data-theme="dark"] .meta-diff-m2 .meta-chip-val { color: var(--mep-on-warning-container); }
-        [data-theme="dark"] .meta-diff-m1 { background-color: var(--mep-success-container); }
+        [data-theme="dark"] .meta-diff-m1 { background-color: var(--mep-success-container); border-color: rgba(74, 222, 128, 0.35); }
         [data-theme="dark"] .meta-diff-m1 .meta-chip-label,
         [data-theme="dark"] .meta-diff-m1 .meta-chip-val { color: var(--mep-on-success-container); }
-        [data-theme="dark"] .meta-diff-m3 { background-color: var(--mep-error-container); }
+        [data-theme="dark"] .meta-diff-m3 { background-color: var(--mep-error-container); border-color: rgba(255, 137, 130, 0.35); }
         [data-theme="dark"] .meta-diff-m3 .meta-chip-label,
         [data-theme="dark"] .meta-diff-m3 .meta-chip-val { color: var(--mep-on-error-container); }
 
@@ -536,10 +617,71 @@
         .field-group { display: flex; flex-direction: column; gap: 5px; background-color: var(--mep-surface-low); padding: 12px 14px; border-radius: var(--mep-radius-md); border: 1px solid var(--mep-outline-variant); }
         .field-group label { font-family: var(--mep-font-headline); font-size: 13.5px; font-weight: 700; color: var(--mep-on-surface); }
 
-        #scrollTopBtn {
+        .dp-floating-actions {
             position: fixed;
             bottom: 24px;
             right: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            pointer-events: none;
+        }
+        #collapseAllBtn {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: var(--mep-radius-md);
+            background-color: var(--mep-surface);
+            color: var(--mep-on-surface-variant);
+            border: 1px solid var(--mep-outline-variant);
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: var(--mep-shadow-float);
+            pointer-events: auto;
+            transition: background-color var(--mep-duration-fast) var(--mep-ease-out),
+                        border-color var(--mep-duration-fast) var(--mep-ease-out),
+                        color var(--mep-duration-fast) var(--mep-ease-out),
+                        transform var(--mep-duration-fast) var(--mep-ease-out);
+        }
+        #collapseAllBtn:hover {
+            border-color: var(--mep-primary);
+            color: var(--mep-primary);
+        }
+        #collapseAllBtn.has-open {
+            background-color: var(--mep-lightblue);
+            color: var(--mep-on-lightblue);
+            border-color: var(--mep-primary);
+        }
+        #collapseAllBtn.has-open:hover {
+            opacity: 0.92;
+        }
+        .collapse-open-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 4px;
+            border-radius: var(--mep-radius-full);
+            background-color: var(--mep-yellow);
+            color: var(--mep-on-yellow);
+            border: 1px solid var(--mep-surface);
+            font-family: var(--mep-font-mono);
+            font-size: 10.5px;
+            font-weight: 800;
+            line-height: 16px;
+            text-align: center;
+            display: none;
+            font-variant-numeric: tabular-nums;
+        }
+        #collapseAllBtn.has-open .collapse-open-badge {
+            display: inline-block;
+        }
+        #scrollTopBtn {
             width: 40px;
             height: 40px;
             border-radius: var(--mep-radius-md);
@@ -553,25 +695,21 @@
             box-shadow: var(--mep-shadow-float);
             opacity: 0;
             visibility: hidden;
+            pointer-events: none;
             transition: opacity var(--mep-duration-fast) var(--mep-ease-out);
-            z-index: 1000;
         }
-        #scrollTopBtn.visible { opacity: 1; visibility: visible; }
+        #scrollTopBtn.visible { opacity: 1; visibility: visible; pointer-events: auto; }
         .btn-delete-file:hover { opacity: 1 !important; }
 
         .quick-floating-toolbar {
-            position: fixed;
-            top: 72px;
-            right: 20px;
-            z-index: 9997;
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 6px;
-            background-color: var(--mep-surface);
-            padding: 6px 8px;
+            gap: 5px;
+            flex-wrap: wrap;
+            background-color: var(--mep-surface-low);
+            padding: 4px 6px;
             border-radius: var(--mep-radius-lg);
             border: 1px solid var(--mep-outline-variant);
-            box-shadow: var(--mep-shadow-float);
         }
         .quick-tool-btn {
             width: 32px;
@@ -594,14 +732,34 @@
         .btn-solid-search { background-color: var(--mep-lightblue); color: var(--mep-on-lightblue); border-color: var(--mep-primary); }
         .btn-solid-dungsai,
         .btn-solid-tunhien,
-        .btn-solid-thapphan { background-color: var(--mep-lightblue-container); color: var(--mep-on-lightblue-container); }
+        .btn-solid-nguyen,
+        .btn-solid-thapphan,
+        .btn-solid-keotha,
+        .btn-solid-noicot { background-color: var(--mep-lightblue-container); color: var(--mep-on-lightblue-container); }
         [data-theme="dark"] .btn-solid-dungsai,
         [data-theme="dark"] .btn-solid-tunhien,
-        [data-theme="dark"] .btn-solid-thapphan { background-color: var(--mep-primary-container); color: var(--mep-on-primary-container); }
-        .btn-solid-nguyen,
-        .btn-solid-keotha { background-color: var(--mep-yellow-container); color: var(--mep-on-yellow-container); }
-        .btn-solid-comment,
-        .btn-solid-config { background-color: var(--mep-surface-low); color: var(--mep-on-surface); }
+        [data-theme="dark"] .btn-solid-nguyen,
+        [data-theme="dark"] .btn-solid-thapphan,
+        [data-theme="dark"] .btn-solid-keotha,
+        [data-theme="dark"] .btn-solid-noicot { background-color: #132a42; color: #bae6fd; border-color: #284b6e; }
+        .btn-solid-comment {
+            background-color: var(--mep-success-container);
+            color: var(--mep-on-success-container);
+            border-color: rgba(0, 108, 73, 0.35);
+        }
+        [data-theme="dark"] .btn-solid-comment {
+            border-color: rgba(74, 222, 128, 0.35);
+        }
+        .btn-solid-config {
+            background-color: #ffffff;
+            color: #0f172a;
+            border-color: #94a3b8;
+        }
+        [data-theme="dark"] .btn-solid-config {
+            background-color: #ffffff;
+            color: #0f172a;
+            border-color: #cbd5e1;
+        }
 
         .quick-dropdown-wrap { position: relative; display: inline-block; }
         .quick-dropdown-menu {
@@ -659,7 +817,7 @@
 
         .quick-toast {
             position: fixed;
-            top: 120px;
+            top: 72px;
             right: 20px;
             background-color: var(--mep-surface);
             border: 1px solid var(--mep-success);
@@ -833,6 +991,225 @@
         .dp-tikz-split-grid.is-split .dp-tikz-code-col { display: flex; }
         .dp-tikz-img-col { min-width: 0; width: 100%; }
         .dp-tikz-split-grid.is-split .dp-tikz-img-col { position: sticky; top: 72px; }
+        .tikz-code-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .tikz-code-toolbar-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .tikz-code-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--mep-on-surface-variant);
+        }
+        .tikz-code-meta {
+            font-family: var(--mep-font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--mep-outline);
+            font-variant-numeric: tabular-nums;
+        }
+        .tikz-code-toolbar-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-left: auto;
+        }
+        .tikz-find-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            background-color: var(--mep-surface-lowest);
+            border: 1px solid var(--mep-outline-variant);
+            border-radius: var(--mep-radius-md);
+            padding: 2px 5px;
+        }
+        [data-theme="dark"] .tikz-find-box {
+            background-color: var(--mep-surface);
+        }
+        .tikz-find-box:focus-within {
+            border-color: var(--mep-primary);
+            box-shadow: 0 0 0 2px rgba(0, 99, 152, 0.16);
+        }
+        .tikz-find-input {
+            width: 96px !important;
+            padding: 2px 4px !important;
+            border: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            font-family: var(--mep-font-mono) !important;
+            font-size: 11.5px !important;
+            line-height: 1.3 !important;
+            color: var(--mep-on-surface) !important;
+        }
+        .tikz-find-input:focus {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+        .tikz-find-count {
+            font-family: var(--mep-font-mono);
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--mep-on-surface-variant);
+            font-variant-numeric: tabular-nums;
+            padding: 0 2px;
+            white-space: nowrap;
+        }
+        .tikz-find-count.is-empty { color: var(--mep-error); }
+        .tikz-find-btn {
+            border: none;
+            background: transparent;
+            color: var(--mep-on-surface-variant);
+            cursor: pointer;
+            font-size: 10px;
+            line-height: 1;
+            padding: 3px 4px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tikz-find-btn:hover {
+            background-color: var(--mep-surface-container);
+            color: var(--mep-on-surface);
+        }
+        .tikz-find-clear { font-size: 13px; font-weight: 700; padding: 1px 4px; }
+        .tikz-code-editor-wrap {
+            display: grid;
+            position: relative;
+            width: 100%;
+            min-height: 160px;
+            background-color: var(--mep-code-bg);
+            border-radius: var(--mep-radius-md);
+        }
+        .tikz-code-editor-wrap::before {
+            content: "";
+            position: absolute;
+            top: 1px;
+            bottom: 1px;
+            left: 1px;
+            width: 38px;
+            background-color: var(--mep-code-gutter-bg);
+            border-right: 1px solid var(--mep-code-gutter-border);
+            border-radius: calc(var(--mep-radius-md) - 1px) 0 0 calc(var(--mep-radius-md) - 1px);
+            pointer-events: none;
+            z-index: 1;
+        }
+        .tikz-code-hl,
+        .tikz-code-editor-wrap > textarea.dp-tikz-noscroll {
+            grid-area: 1 / 1;
+            width: 100%;
+            min-height: 160px;
+            margin: 0;
+            padding: 10px 12px 10px 46px;
+            border: 1px solid var(--mep-outline-variant);
+            border-radius: var(--mep-radius-md);
+            font-family: var(--mep-font-mono);
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 20px;
+            letter-spacing: 0;
+            word-spacing: 0;
+            tab-size: 2;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+            word-break: normal;
+            font-variant-ligatures: none;
+            font-feature-settings: "liga" 0, "calt" 0;
+            box-sizing: border-box;
+        }
+        .tikz-code-hl {
+            position: relative;
+            z-index: 2;
+            background: transparent;
+            color: var(--mep-code-text);
+            pointer-events: none;
+            overflow: hidden;
+            user-select: none;
+        }
+        .tikz-code-editor-wrap > textarea.dp-tikz-noscroll {
+            position: relative;
+            z-index: 3;
+            height: 100%;
+            overflow: hidden !important;
+            resize: none !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            color: transparent !important;
+            -webkit-text-fill-color: transparent;
+            caret-color: var(--mep-code-caret);
+        }
+        .tikz-code-editor-wrap > textarea.dp-tikz-noscroll:focus {
+            background: transparent !important;
+            background-color: transparent !important;
+            border-color: var(--mep-primary);
+            box-shadow: 0 0 0 2px rgba(0, 99, 152, 0.2);
+        }
+        [data-theme="dark"] .tikz-code-editor-wrap > textarea.dp-tikz-noscroll:focus {
+            background: transparent !important;
+            background-color: transparent !important;
+            box-shadow: 0 0 0 2px rgba(84, 179, 248, 0.25);
+        }
+        .tikz-code-editor-wrap > textarea.dp-tikz-noscroll::selection {
+            background-color: var(--mep-code-selection);
+            color: transparent;
+            -webkit-text-fill-color: transparent;
+        }
+        .mep-tikz-ln {
+            position: absolute;
+            left: 0;
+            width: 34px;
+            text-align: right;
+            pointer-events: none;
+            user-select: none;
+        }
+        .mep-tikz-ln::before {
+            content: attr(data-ln);
+            color: var(--mep-code-gutter-text);
+            font-size: 11px;
+            font-variant-numeric: tabular-nums;
+        }
+        .mep-tikz-ln.is-active::before {
+            color: var(--mep-code-gutter-active);
+        }
+        .mep-tok-comment { color: var(--mep-code-comment); }
+        .mep-tok-env { color: var(--mep-code-env); }
+        .mep-tok-env-name { color: var(--mep-code-env-name); }
+        .mep-tok-tikz-cmd { color: var(--mep-code-cmd); }
+        .mep-tok-tex-cmd { color: var(--mep-code-tex); }
+        .mep-tok-kw { color: var(--mep-code-kw); }
+        .mep-tok-op { color: var(--mep-code-op); }
+        .mep-tok-num { color: var(--mep-code-num); }
+        .mep-tok-math { color: var(--mep-code-math); background-color: var(--mep-code-math-bg); }
+        .mep-tok-math-delim { color: var(--mep-code-math-delim); background-color: var(--mep-code-math-bg); }
+        .mep-tok-math-bg { background-color: var(--mep-code-math-bg); }
+        .mep-tok-brace { color: var(--mep-code-brace); }
+        .mep-tok-bracket { color: var(--mep-code-bracket); }
+        .mep-tok-paren { color: var(--mep-code-paren); }
+        .mep-tok-opt { color: var(--mep-code-opt); }
+        .mep-tok-color { color: var(--mep-code-color); }
+        .mep-tikz-find-match {
+            background-color: var(--mep-code-find-bg);
+            border-radius: 2px;
+            padding: 0;
+            margin: 0;
+            border: 0;
+            box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.45);
+        }
+        .mep-tikz-find-match.is-active {
+            background-color: var(--mep-code-find-active-bg);
+            color: var(--mep-code-find-active-fg) !important;
+            box-shadow: 0 0 0 1px #b45309;
+        }
         .dp-tikz-noscroll {
             width: 100%;
             min-height: 160px;
@@ -840,8 +1217,8 @@
             overflow-y: hidden !important;
             resize: none !important;
             font-family: var(--mep-font-mono);
-            font-size: 12.5px;
-            line-height: 1.55;
+            font-size: 13px;
+            line-height: 20px;
             tab-size: 2;
         }
         .dp-tikz-edit-active {
@@ -967,6 +1344,96 @@
                 <div class="brand-mark">DP</div>
                 <h1>DATA PROCESSOR</h1>
             </div>
+            <div id="quickToolbar" class="quick-floating-toolbar">
+                <button id="verbFloatingBtn" onclick="openVerbOverlay()" class="quick-tool-btn btn-solid-search" title="Tra cứu động từ">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </button>
+                <button class="quick-tool-btn btn-solid-dungsai" onclick="copyQuickPrompt('dung_sai')" title="Đúng / Sai">
+                    <span class="emoji-sym">⚖️</span>
+                </button>
+                <div class="quick-dropdown-wrap">
+                    <button class="quick-tool-btn btn-solid-tunhien" onclick="toggleQuickDropdown('dd_tu_nhien', event)" title="Số tự nhiên (ℕ)">
+                        <span class="math-sym">ℕ</span>
+                    </button>
+                    <div id="dd_tu_nhien" class="quick-dropdown-menu">
+                        <div class="dd-header">ℕ Số tự nhiên</div>
+                        <button class="dd-item" onclick="copyQuickPrompt('tu_nhien_1')">
+                            <span class="dd-badge">Chuẩn</span>
+                            <span class="dd-text" id="label_tu_nhien_1">Điền số tự nhiên thích hợp vào chỗ trống:</span>
+                        </button>
+                        <button class="dd-item" onclick="copyQuickPrompt('tu_nhien_2')">
+                            <span class="dd-badge round">Làm tròn đơn vị</span>
+                            <span class="dd-text" id="label_tu_nhien_2">Điền số tự nhiên thích hợp vào chỗ trống, làm tròn kết quả đến hàng đơn vị:</span>
+                        </button>
+                        <div class="dd-footer"><span onclick="openPromptConfigModal()">✏️ Chỉnh sửa</span></div>
+                    </div>
+                </div>
+                <div class="quick-dropdown-wrap">
+                    <button class="quick-tool-btn btn-solid-nguyen" onclick="toggleQuickDropdown('dd_nguyen', event)" title="Số nguyên (ℤ)">
+                        <span class="math-sym">ℤ</span>
+                    </button>
+                    <div id="dd_nguyen" class="quick-dropdown-menu">
+                        <div class="dd-header">ℤ Số nguyên</div>
+                        <button class="dd-item" onclick="copyQuickPrompt('nguyen_1')">
+                            <span class="dd-badge">Chuẩn</span>
+                            <span class="dd-text" id="label_nguyen_1">Điền số nguyên thích hợp vào chỗ trống:</span>
+                        </button>
+                        <button class="dd-item" onclick="copyQuickPrompt('nguyen_2')">
+                            <span class="dd-badge round">Làm tròn đơn vị</span>
+                            <span class="dd-text" id="label_nguyen_2">Điền số nguyên thích hợp vào chỗ trống, làm tròn kết quả đến hàng đơn vị:</span>
+                        </button>
+                        <div class="dd-footer"><span onclick="openPromptConfigModal()">✏️ Chỉnh sửa</span></div>
+                    </div>
+                </div>
+                <div class="quick-dropdown-wrap">
+                    <button class="quick-tool-btn btn-solid-thapphan" onclick="toggleQuickDropdown('dd_thap_phan', event)" title="Số thập phân (ℝ)">
+                        <span class="math-sym">ℝ</span>
+                    </button>
+                    <div id="dd_thap_phan" class="quick-dropdown-menu">
+                        <div class="dd-header">ℝ Số thập phân</div>
+                        <button class="dd-item" onclick="copyQuickPrompt('thap_phan_1')">
+                            <span class="dd-badge">Chuẩn (dấu phẩy)</span>
+                            <span class="dd-text" id="label_thap_phan_1">Điền số thập phân thích hợp vào chỗ trống, sử dụng dấu phẩy để ngăn cách giữa phần nguyên và phần thập phân:</span>
+                        </button>
+                        <button class="dd-item" onclick="copyQuickPrompt('thap_phan_2')">
+                            <span class="dd-badge dec1">Hàng 1</span>
+                            <span class="dd-text" id="label_thap_phan_2">Điền số thập phân thích hợp vào chỗ trống, sử dụng dấu phẩy để ngăn cách giữa phần nguyên và phần thập phân, làm tròn kết quả đến hàng thập phân thứ nhất:</span>
+                        </button>
+                        <button class="dd-item" onclick="copyQuickPrompt('thap_phan_3')">
+                            <span class="dd-badge dec2">Hàng 2</span>
+                            <span class="dd-text" id="label_thap_phan_3">Điền số thập phân thích hợp vào chỗ trống, sử dụng dấu phẩy để ngăn cách giữa phần nguyên và phần thập phân, làm tròn kết quả đến hàng thập phân thứ hai:</span>
+                        </button>
+                        <button class="dd-item" onclick="copyQuickPrompt('thap_phan_4')">
+                            <span class="dd-badge dec3">Hàng 3</span>
+                            <span class="dd-text" id="label_thap_phan_4">Điền số thập phân thích hợp vào chỗ trống, sử dụng dấu phẩy để ngăn cách giữa phần nguyên và phần thập phân, làm tròn kết quả đến hàng thập phân thứ ba:</span>
+                        </button>
+                        <div class="dd-footer"><span onclick="openPromptConfigModal()">✏️ Chỉnh sửa</span></div>
+                    </div>
+                </div>
+                <button class="quick-tool-btn btn-solid-keotha" onclick="copyQuickPrompt('keo_tha')" title="Kéo thả">
+                    <span class="emoji-sym">🧩</span>
+                </button>
+                <button class="quick-tool-btn btn-solid-noicot" onclick="copyQuickPrompt('noi_cot')" title="Nối cột">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                    </svg>
+                </button>
+                <button id="btnQuickComment" class="quick-tool-btn btn-solid-comment" onclick="copyCommentText(null, this)" title="Copy: Đã biên tập">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                </button>
+                <button class="quick-tool-btn btn-solid-config" onclick="openPromptConfigModal()" title="Chỉnh sửa câu lệnh">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                </button>
+            </div>
             <div class="header-actions">
                 <button id="verbSearchOpenBtn" onclick="openVerbOverlay()" class="verb-search-btn" title="Động từ">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -1064,91 +1531,6 @@
         </div>
     </main>
 
-    <div id="quickToolbar" class="quick-floating-toolbar">
-        <button id="verbFloatingBtn" onclick="openVerbOverlay()" class="quick-tool-btn btn-solid-search" title="Tra cứu động từ">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-        </button>
-        <button class="quick-tool-btn btn-solid-dungsai" onclick="copyQuickPrompt('dung_sai')" title="Đúng / Sai">
-            <span class="emoji-sym">⚖️</span>
-        </button>
-        <div class="quick-dropdown-wrap">
-            <button class="quick-tool-btn btn-solid-tunhien" onclick="toggleQuickDropdown('dd_tu_nhien', event)" title="Số tự nhiên (ℕ)">
-                <span class="math-sym">ℕ</span>
-            </button>
-            <div id="dd_tu_nhien" class="quick-dropdown-menu">
-                <div class="dd-header">ℕ Số tự nhiên</div>
-                <button class="dd-item" onclick="copyQuickPrompt('tu_nhien_1')">
-                    <span class="dd-badge">Chuẩn</span>
-                    <span class="dd-text" id="label_tu_nhien_1">Điền số tự nhiên thích hợp vào chỗ trống:</span>
-                </button>
-                <button class="dd-item" onclick="copyQuickPrompt('tu_nhien_2')">
-                    <span class="dd-badge round">Làm tròn đơn vị</span>
-                    <span class="dd-text" id="label_tu_nhien_2">Điền số tự nhiên thích hợp vào chỗ trống, làm tròn kết quả đến hàng đơn vị:</span>
-                </button>
-                <div class="dd-footer"><span onclick="openPromptConfigModal()">✏️ Chỉnh sửa</span></div>
-            </div>
-        </div>
-        <div class="quick-dropdown-wrap">
-            <button class="quick-tool-btn btn-solid-nguyen" onclick="toggleQuickDropdown('dd_nguyen', event)" title="Số nguyên (ℤ)">
-                <span class="math-sym">ℤ</span>
-            </button>
-            <div id="dd_nguyen" class="quick-dropdown-menu">
-                <div class="dd-header">ℤ Số nguyên</div>
-                <button class="dd-item" onclick="copyQuickPrompt('nguyen_1')">
-                    <span class="dd-badge">Chuẩn</span>
-                    <span class="dd-text" id="label_nguyen_1">Điền số nguyên thích hợp vào chỗ trống:</span>
-                </button>
-                <button class="dd-item" onclick="copyQuickPrompt('nguyen_2')">
-                    <span class="dd-badge round">Làm tròn đơn vị</span>
-                    <span class="dd-text" id="label_nguyen_2">Điền số nguyên thích hợp vào chỗ trống, làm tròn kết quả đến hàng đơn vị:</span>
-                </button>
-                <div class="dd-footer"><span onclick="openPromptConfigModal()">✏️ Chỉnh sửa</span></div>
-            </div>
-        </div>
-        <div class="quick-dropdown-wrap">
-            <button class="quick-tool-btn btn-solid-thapphan" onclick="toggleQuickDropdown('dd_thap_phan', event)" title="Số thập phân (ℝ)">
-                <span class="math-sym">ℝ</span>
-            </button>
-            <div id="dd_thap_phan" class="quick-dropdown-menu">
-                <div class="dd-header">ℝ Số thập phân</div>
-                <button class="dd-item" onclick="copyQuickPrompt('thap_phan_1')">
-                    <span class="dd-badge">Chuẩn (dấu phẩy)</span>
-                    <span class="dd-text" id="label_thap_phan_1">Điền số thập phân thích hợp vào chỗ trống, sử dụng dấu phẩy để ngăn cách giữa phần nguyên và phần thập phân:</span>
-                </button>
-                <button class="dd-item" onclick="copyQuickPrompt('thap_phan_2')">
-                    <span class="dd-badge dec1">Hàng 1</span>
-                    <span class="dd-text" id="label_thap_phan_2">Điền số thập phân thích hợp vào chỗ trống, sử dụng dấu phẩy để ngăn cách giữa phần nguyên và phần thập phân, làm tròn kết quả đến hàng thập phân thứ nhất:</span>
-                </button>
-                <button class="dd-item" onclick="copyQuickPrompt('thap_phan_3')">
-                    <span class="dd-badge dec2">Hàng 2</span>
-                    <span class="dd-text" id="label_thap_phan_3">Điền số thập phân thích hợp vào chỗ trống, sử dụng dấu phẩy để ngăn cách giữa phần nguyên và phần thập phân, làm tròn kết quả đến hàng thập phân thứ hai:</span>
-                </button>
-                <button class="dd-item" onclick="copyQuickPrompt('thap_phan_4')">
-                    <span class="dd-badge dec3">Hàng 3</span>
-                    <span class="dd-text" id="label_thap_phan_4">Điền số thập phân thích hợp vào chỗ trống, sử dụng dấu phẩy để ngăn cách giữa phần nguyên và phần thập phân, làm tròn kết quả đến hàng thập phân thứ ba:</span>
-                </button>
-                <div class="dd-footer"><span onclick="openPromptConfigModal()">✏️ Chỉnh sửa</span></div>
-            </div>
-        </div>
-        <button class="quick-tool-btn btn-solid-keotha" onclick="copyQuickPrompt('keo_tha')" title="Kéo thả">
-            <span class="emoji-sym">🧩</span>
-        </button>
-        <button class="quick-tool-btn btn-solid-comment" onclick="copyCommentText('Đã biên tập')" title="Copy: Đã biên tập">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-            </svg>
-        </button>
-        <button class="quick-tool-btn btn-solid-config" onclick="openPromptConfigModal()" title="Chỉnh sửa câu lệnh">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
-        </button>
-    </div>
-
     <div id="quickPromptToast" class="quick-toast">
         <span style="color: var(--mep-success);">✅</span>
         <span id="toastMsg">Đã copy!</span>
@@ -1219,6 +1601,20 @@
                     <input type="text" id="edit_keo_tha" class="prompt-input">
                 </div>
             </div>
+            <div class="prompt-edit-group">
+                <label class="prompt-group-title">🔗 Nối cột</label>
+                <div class="prompt-field-row">
+                    <span class="prompt-field-tag">Nối cột</span>
+                    <input type="text" id="edit_noi_cot" class="prompt-input">
+                </div>
+            </div>
+            <div class="prompt-edit-group">
+                <label class="prompt-group-title">💬 Comment</label>
+                <div class="prompt-field-row">
+                    <span class="prompt-field-tag">Comment</span>
+                    <input type="text" id="edit_comment" class="prompt-input">
+                </div>
+            </div>
         </div>
         <div class="prompt-modal-footer">
             <button class="btn-prompt-reset" onclick="resetDefaultPrompts()">🔄 Khôi phục gốc</button>
@@ -1229,11 +1625,21 @@
         </div>
     </div>
 
-    <button id="scrollTopBtn" onclick="scrollToTop()" title="Lên đầu trang">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="18 15 12 9 6 15"></polyline>
-        </svg>
-    </button>
+    <div class="dp-floating-actions">
+        <button id="collapseAllBtn" type="button" onclick="collapseAllCards()" title="Thu gọn hết các card">
+            <span id="collapse_open_badge" class="collapse-open-badge">0</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="7 4 12 9 17 4"></polyline>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="7 20 12 15 17 20"></polyline>
+            </svg>
+        </button>
+        <button id="scrollTopBtn" type="button" onclick="scrollToTop()" title="Lên đầu trang">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+        </button>
+    </div>
 
     <div id="stopwatch_widget" class="dp-stopwatch">
         <div id="stopwatch_time" style="font-family: var(--mep-font-mono); font-variant-numeric: tabular-nums; font-size: 13.5px; font-weight: 700; color: var(--mep-primary); min-width: 64px; text-align: center;">00:00:00</div>
@@ -1480,6 +1886,15 @@
                 }
             }
             return raw.trim();
+        }
+
+        function isNoImageTikz(code) {
+            if (!code || typeof code !== 'string') return false;
+            const normalized = code
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[đĐ]/g, 'd');
+            return /khong\s+co\s+hinh/i.test(normalized);
         }
 
         function prepareTikzDocumentClient(rawCode) {
@@ -1887,8 +2302,507 @@
             refreshDpContentView(index, suffix);
         }
 
+        window._tikzFindStateMap = {};
+
+        const TIKZ_ENV_CMDS = new Set([
+            '\\begin', '\\end', '\\documentclass', '\\usepackage', '\\usetikzlibrary',
+            '\\usepgfplotslibrary', '\\pgfplotsset', '\\tikzset', '\\definecolor', '\\colorlet',
+            '\\pgfdeclarelayer', '\\pgfsetlayers', '\\RequirePackage', '\\input', '\\include'
+        ]);
+        const TIKZ_CORE_CMDS = new Set([
+            '\\draw', '\\fill', '\\filldraw', '\\path', '\\clip', '\\shade', '\\shadedraw',
+            '\\node', '\\coordinate', '\\pic', '\\foreach', '\\matrix', '\\graph', '\\datavisualization',
+            '\\addplot', '\\addplot3', '\\addlegendentry', '\\legend', '\\scope', '\\endscope',
+            '\\pgfmathsetmacro', '\\pgfmathparse', '\\pgfmathdeclarefunction', '\\def', '\\edef',
+            '\\newcommand', '\\renewcommand', '\\let', '\\tikz', '\\drawaxis'
+        ]);
+        const TIKZ_PATH_KWS = new Set([
+            'cycle', 'arc', 'circle', 'ellipse', 'rectangle', 'grid', 'parabola',
+            'controls', 'and', 'to', 'edge', 'plot', 'node', 'coordinate', 'at', 'in', 'foreach',
+            'sin', 'cos', 'bend', 'let'
+        ]);
+        const TIKZ_COLOR_NAMES = new Set([
+            'red', 'blue', 'green', 'yellow', 'orange', 'purple', 'violet', 'pink',
+            'cyan', 'magenta', 'teal', 'lime', 'olive', 'brown', 'gray', 'darkgray',
+            'lightgray', 'black', 'white'
+        ]);
+        const TIKZ_OPT_WORDS = new Set([
+            'thick', 'semithick', 'thin', 'solid', 'dashed', 'dotted', 'fill', 'draw',
+            'opacity', 'color', 'scale', 'xscale', 'yscale', 'shift', 'xshift', 'yshift',
+            'rotate', 'above', 'below', 'left', 'right', 'midway', 'pos', 'sloped',
+            'anchor', 'label', 'font', 'domain', 'samples', 'smooth', 'variable',
+            'xlabel', 'ylabel', 'xmin', 'xmax', 'ymin', 'ymax', 'xtick', 'ytick',
+            'grid', 'stealth', 'latex', 'round', 'radius', 'mark', 'ultra', 'very',
+            'densely', 'loosely', 'line', 'width', 'cap', 'join', 'inner', 'outer', 'sep',
+            'minimum', 'size', 'axis', 'lines', 'middle', 'start', 'end', 'angle', 'arrow'
+        ]);
+
+        function findAllTikzMatches(code, query) {
+            const matches = [];
+            if (!code || !query) return matches;
+            const lowerCode = code.toLowerCase();
+            const lowerQ = query.toLowerCase();
+            const qLen = lowerQ.length;
+            if (!qLen) return matches;
+            let from = 0;
+            while (from <= lowerCode.length - qLen) {
+                const idx = lowerCode.indexOf(lowerQ, from);
+                if (idx === -1) break;
+                matches.push({ start: idx, end: idx + qLen });
+                from = idx + qLen;
+            }
+            return matches;
+        }
+
+        function highlightTikzLatexHTML(rawCode, query = '', activeMatchIdx = 0, activeLine = 0) {
+            const code = String(rawCode || '').replace(/\r\n?/g, '\n');
+            const matches = findAllTikzMatches(code, query);
+            const actIdx = matches.length > 0 ? ((activeMatchIdx % matches.length) + matches.length) % matches.length : -1;
+            let matchCursor = 0;
+            const out = [];
+
+            const emit = (start, end, cls, inMathCtx = false) => {
+                if (start >= end) return;
+                while (matchCursor < matches.length && matches[matchCursor].end <= start) matchCursor++;
+                const fullCls = inMathCtx && cls !== 'mep-tok-math-delim'
+                    ? (cls ? `${cls} mep-tok-math-bg` : 'mep-tok-math')
+                    : cls;
+                let inner = '';
+                if (matchCursor >= matches.length || matches[matchCursor].start >= end) {
+                    inner = escapeHtmlText(code.slice(start, end));
+                } else {
+                    let pos = start;
+                    let mc = matchCursor;
+                    while (pos < end) {
+                        while (mc < matches.length && matches[mc].end <= pos) mc++;
+                        if (mc >= matches.length || matches[mc].start >= end) {
+                            inner += escapeHtmlText(code.slice(pos, end));
+                            pos = end;
+                        } else {
+                            if (matches[mc].start > pos) {
+                                inner += escapeHtmlText(code.slice(pos, matches[mc].start));
+                                pos = matches[mc].start;
+                            }
+                            const segEnd = Math.min(end, matches[mc].end);
+                            const isAct = mc === actIdx;
+                            inner += `<mark class="mep-tikz-find-match${isAct ? ' is-active' : ''}" data-match-idx="${mc}">${escapeHtmlText(code.slice(pos, segEnd))}</mark>`;
+                            pos = segEnd;
+                        }
+                    }
+                }
+                out.push(fullCls ? `<span class="${fullCls}">${inner}</span>` : inner);
+            };
+
+            let lineNum = 1;
+            const pushLineAnchor = (ln) => {
+                out.push(`<span class="mep-tikz-ln${ln === activeLine ? ' is-active' : ''}" data-ln="${ln}"></span>`);
+            };
+            pushLineAnchor(lineNum);
+
+            let i = 0;
+            const len = code.length;
+            let inMath = false;
+            let mathDelim = '';
+            let bracketDepth = 0;
+            let braceDepth = 0;
+            let expectEnvName = false;
+
+            while (i < len) {
+                const ch = code[i];
+                if (ch === '\n') {
+                    emit(i, i + 1, '', false);
+                    lineNum++;
+                    pushLineAnchor(lineNum);
+                    if (inMath && mathDelim === '$') {
+                        inMath = false;
+                        mathDelim = '';
+                    }
+                    expectEnvName = false;
+                    i++;
+                    continue;
+                }
+                if (ch === '%') {
+                    let end = code.indexOf('\n', i);
+                    if (end === -1) end = len;
+                    emit(i, end, 'mep-tok-comment', false);
+                    expectEnvName = false;
+                    i = end;
+                    continue;
+                }
+                if (ch === '\\') {
+                    const next = code[i + 1] || '';
+                    if (next === '(' || next === '[') {
+                        emit(i, i + 2, 'mep-tok-math-delim', false);
+                        inMath = true;
+                        mathDelim = '\\' + next;
+                        expectEnvName = false;
+                        i += 2;
+                        continue;
+                    }
+                    if (next === ')' || next === ']') {
+                        emit(i, i + 2, 'mep-tok-math-delim', false);
+                        inMath = false;
+                        mathDelim = '';
+                        expectEnvName = false;
+                        i += 2;
+                        continue;
+                    }
+                    if (/[A-Za-z@]/.test(next)) {
+                        let end = i + 2;
+                        while (end < len && /[A-Za-z@]/.test(code[end])) end++;
+                        const cmd = code.slice(i, end);
+                        let cls = 'mep-tok-tex-cmd';
+                        if (TIKZ_ENV_CMDS.has(cmd)) {
+                            cls = 'mep-tok-env';
+                            expectEnvName = (cmd === '\\begin' || cmd === '\\end');
+                        } else {
+                            expectEnvName = false;
+                            if (TIKZ_CORE_CMDS.has(cmd) || cmd.startsWith('\\tkz') || cmd.startsWith('\\pgf')) {
+                                cls = 'mep-tok-tikz-cmd';
+                            }
+                        }
+                        emit(i, end, cls, inMath);
+                        i = end;
+                        continue;
+                    }
+                    const end = Math.min(len, i + 2);
+                    emit(i, end, next === '\\' ? 'mep-tok-kw' : 'mep-tok-tex-cmd', inMath);
+                    expectEnvName = false;
+                    i = end;
+                    continue;
+                }
+                if (ch === '$') {
+                    const delim = (code[i + 1] === '$') ? '$$' : '$';
+                    const end = i + delim.length;
+                    emit(i, end, 'mep-tok-math-delim', false);
+                    if (inMath && mathDelim === delim) {
+                        inMath = false;
+                        mathDelim = '';
+                    } else if (!inMath) {
+                        inMath = true;
+                        mathDelim = delim;
+                    }
+                    expectEnvName = false;
+                    i = end;
+                    continue;
+                }
+                if (ch === '{') {
+                    emit(i, i + 1, 'mep-tok-brace', inMath);
+                    braceDepth++;
+                    if (expectEnvName) {
+                        const closeIdx = code.indexOf('}', i + 1);
+                        const nlIdx = code.indexOf('\n', i + 1);
+                        if (closeIdx !== -1 && (nlIdx === -1 || closeIdx < nlIdx)) {
+                            if (closeIdx > i + 1) emit(i + 1, closeIdx, 'mep-tok-env-name', inMath);
+                            emit(closeIdx, closeIdx + 1, 'mep-tok-brace', inMath);
+                            braceDepth--;
+                            expectEnvName = false;
+                            i = closeIdx + 1;
+                            continue;
+                        }
+                    }
+                    expectEnvName = false;
+                    i++;
+                    continue;
+                }
+                if (ch === '}') {
+                    emit(i, i + 1, 'mep-tok-brace', inMath);
+                    if (braceDepth > 0) braceDepth--;
+                    expectEnvName = false;
+                    i++;
+                    continue;
+                }
+                if (ch === '[') {
+                    emit(i, i + 1, 'mep-tok-bracket', inMath);
+                    bracketDepth++;
+                    expectEnvName = false;
+                    i++;
+                    continue;
+                }
+                if (ch === ']') {
+                    emit(i, i + 1, 'mep-tok-bracket', inMath);
+                    if (bracketDepth > 0) bracketDepth--;
+                    expectEnvName = false;
+                    i++;
+                    continue;
+                }
+                if (ch === '(' || ch === ')') {
+                    emit(i, i + 1, 'mep-tok-paren', inMath);
+                    expectEnvName = false;
+                    i++;
+                    continue;
+                }
+                expectEnvName = false;
+
+                const two = code.slice(i, i + 2);
+                const three = code.slice(i, i + 3);
+                if (three === '<->' || three === '|->') {
+                    emit(i, i + 3, 'mep-tok-op', inMath);
+                    i += 3;
+                    continue;
+                }
+                if (two === '--' || two === '..' || two === '|-' || two === '-|' || two === '->' || two === '<-' || two === '>=' || two === '<=') {
+                    emit(i, i + 2, 'mep-tok-op', inMath);
+                    i += 2;
+                    continue;
+                }
+                if (ch === '-' && i + 1 < len && /\d/.test(code[i + 1])) {
+                    const prev = i > 0 ? code[i - 1] : '';
+                    if (i === 0 || /[\s(,=[{:+*/;]/.test(prev)) {
+                        const rest = code.slice(i + 1).match(/^\d+(?:\.\d+)?(?:cm|mm|pt|em|ex|bp|in)?\b/);
+                        if (rest) {
+                            const end = i + 1 + rest[0].length;
+                            emit(i, end, 'mep-tok-num', inMath);
+                            i = end;
+                            continue;
+                        }
+                    }
+                }
+                if (/\d/.test(ch)) {
+                    const prev = i > 0 ? code[i - 1] : '';
+                    if (i === 0 || !/[A-Za-z_]/.test(prev)) {
+                        const m = code.slice(i).match(/^\d+(?:\.\d+)?(?:cm|mm|pt|em|ex|bp|in)?(?![A-Za-z_])/);
+                        if (m) {
+                            const end = i + m[0].length;
+                            emit(i, end, 'mep-tok-num', inMath);
+                            i = end;
+                            continue;
+                        }
+                    }
+                }
+                if (/[A-Za-z]/.test(ch)) {
+                    let end = i + 1;
+                    while (end < len && /[A-Za-z0-9]/.test(code[end])) end++;
+                    const word = code.slice(i, end);
+                    let cls = '';
+                    if (!inMath) {
+                        if (bracketDepth > 0) {
+                            if (TIKZ_COLOR_NAMES.has(word)) cls = 'mep-tok-color';
+                            else if (TIKZ_OPT_WORDS.has(word) || /^\s*=/.test(code.slice(end, end + 16))) cls = 'mep-tok-opt';
+                        } else if (braceDepth === 0 && TIKZ_PATH_KWS.has(word)) {
+                            cls = 'mep-tok-kw';
+                        }
+                    }
+                    emit(i, end, cls, inMath);
+                    i = end;
+                    continue;
+                }
+                if (ch === '=' || ch === '!' || ch === ';') {
+                    emit(i, i + 1, 'mep-tok-op', inMath);
+                    i++;
+                    continue;
+                }
+                let plainEnd = i + 1;
+                while (plainEnd < len) {
+                    const nc = code[plainEnd];
+                    if (nc === '\n' || nc === '%' || nc === '\\' || nc === '$' || nc === '{' || nc === '}' || nc === '[' || nc === ']' || nc === '(' || nc === ')' || nc === '-' || nc === '.' || nc === '|' || nc === '<' || nc === '>' || nc === '=' || nc === '!' || nc === ';' || /\d|[A-Za-z]/.test(nc)) break;
+                    plainEnd++;
+                }
+                emit(i, plainEnd, '', inMath);
+                i = plainEnd;
+            }
+            if (code.length === 0 || code.endsWith('\n')) {
+                out.push('\u200b');
+            }
+            return out.join('');
+        }
+
+        function getTikzCursorInfo(ta) {
+            const val = (ta && ta.value) ? ta.value : '';
+            const totalLines = val ? val.replace(/\r\n?/g, '\n').split('\n').length : 1;
+            const pos = (ta && typeof ta.selectionStart === 'number') ? ta.selectionStart : 0;
+            const before = val.slice(0, pos).replace(/\r\n?/g, '\n');
+            const lastNl = before.lastIndexOf('\n');
+            const line = before.split('\n').length;
+            const col = (lastNl === -1 ? pos : before.length - lastNl - 1) + 1;
+            return { line, col, totalLines };
+        }
+
+        function updateTikzEditorCursor(ta, isBlur = false) {
+            if (!ta || !ta.id) return;
+            const info = getTikzCursorInfo(ta);
+            const metaEl = document.getElementById(`${ta.id}_meta`);
+            const focused = !isBlur && document.activeElement === ta;
+            if (metaEl) {
+                metaEl.textContent = focused
+                    ? `Ln ${info.line}:${info.col} · ${info.totalLines} dòng`
+                    : `${info.totalLines} dòng`;
+            }
+            const hl = document.getElementById(`${ta.id}_hl`);
+            if (hl) {
+                const prev = hl.querySelector('.mep-tikz-ln.is-active');
+                if (prev) prev.classList.remove('is-active');
+                if (focused) {
+                    const cur = hl.querySelector(`.mep-tikz-ln[data-ln="${info.line}"]`);
+                    if (cur) cur.classList.add('is-active');
+                }
+            }
+        }
+
+        function scrollTikzMatchIntoView(markEl) {
+            if (!markEl) return;
+            const rect = markEl.getBoundingClientRect();
+            const topSafe = 88;
+            const botSafe = window.innerHeight - 60;
+            if (rect.top < topSafe || rect.bottom > botSafe) {
+                const targetY = window.scrollY + rect.top - Math.max(topSafe, Math.floor(window.innerHeight * 0.35));
+                window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
+            }
+        }
+
+        function refreshTikzEditorHighlight(ta, scrollToActiveMatch = false) {
+            if (!ta || !ta.id) return;
+            const hl = document.getElementById(`${ta.id}_hl`);
+            if (!hl) return;
+            const findInput = document.getElementById(`${ta.id}_find`);
+            const countEl = document.getElementById(`${ta.id}_find_count`);
+            const clearBtn = document.getElementById(`${ta.id}_find_clear`);
+            const query = findInput ? findInput.value : '';
+            const state = window._tikzFindStateMap[ta.id] || { query: '', activeIdx: 0, matches: [] };
+            if (state.query !== query) state.activeIdx = 0;
+            state.query = query;
+            const matches = findAllTikzMatches(ta.value, query);
+            state.matches = matches;
+            if (matches.length === 0) state.activeIdx = 0;
+            else state.activeIdx = ((state.activeIdx % matches.length) + matches.length) % matches.length;
+            window._tikzFindStateMap[ta.id] = state;
+
+            if (countEl) {
+                if (!query) {
+                    countEl.textContent = '';
+                    countEl.classList.remove('is-empty');
+                } else if (matches.length === 0) {
+                    countEl.textContent = '0/0';
+                    countEl.classList.add('is-empty');
+                } else {
+                    countEl.textContent = `${state.activeIdx + 1}/${matches.length}`;
+                    countEl.classList.remove('is-empty');
+                }
+            }
+            if (clearBtn) clearBtn.style.display = query ? 'inline-flex' : 'none';
+
+            const focused = document.activeElement === ta;
+            const activeLine = focused ? getTikzCursorInfo(ta).line : 0;
+            hl.innerHTML = highlightTikzLatexHTML(ta.value, query, state.activeIdx, activeLine);
+            updateTikzEditorCursor(ta, !focused);
+
+            if (scrollToActiveMatch && matches.length > 0) {
+                const activeMark = hl.querySelector('.mep-tikz-find-match.is-active');
+                scrollTikzMatchIntoView(activeMark);
+            }
+        }
+
+        function onTikzFindInput(editorId) {
+            const ta = document.getElementById(editorId);
+            if (!ta) return;
+            const state = window._tikzFindStateMap[editorId] || { query: '', activeIdx: 0, matches: [] };
+            state.activeIdx = 0;
+            window._tikzFindStateMap[editorId] = state;
+            refreshTikzEditorHighlight(ta, true);
+        }
+
+        function stepTikzFind(editorId, delta) {
+            const ta = document.getElementById(editorId);
+            if (!ta) return;
+            const state = window._tikzFindStateMap[editorId];
+            if (!state || !state.matches || state.matches.length === 0) {
+                refreshTikzEditorHighlight(ta, true);
+                return;
+            }
+            const n = state.matches.length;
+            state.activeIdx = ((state.activeIdx + delta) % n + n) % n;
+            refreshTikzEditorHighlight(ta, true);
+        }
+
+        function clearTikzFind(editorId, refocus = true) {
+            const findInput = document.getElementById(`${editorId}_find`);
+            if (findInput) findInput.value = '';
+            window._tikzFindStateMap[editorId] = { query: '', activeIdx: 0, matches: [] };
+            const ta = document.getElementById(editorId);
+            if (ta) {
+                refreshTikzEditorHighlight(ta, false);
+                if (refocus) ta.focus();
+            }
+        }
+
+        function jumpToTikzFindMatchAndFocus(editorId) {
+            const ta = document.getElementById(editorId);
+            if (!ta) return;
+            const state = window._tikzFindStateMap[editorId];
+            ta.focus();
+            if (state && state.matches && state.matches.length > 0) {
+                const m = state.matches[state.activeIdx] || state.matches[0];
+                if (m && typeof ta.setSelectionRange === 'function') {
+                    ta.setSelectionRange(m.start, m.end);
+                }
+            }
+            updateTikzEditorCursor(ta, false);
+        }
+
+        function handleTikzEditorKeydown(ta, event) {
+            if (!ta || !event) return;
+            if ((event.ctrlKey || event.metaKey) && event.key && event.key.toLowerCase() === 'f') {
+                const findInput = document.getElementById(`${ta.id}_find`);
+                if (findInput) {
+                    event.preventDefault();
+                    if (typeof ta.selectionStart === 'number' && typeof ta.selectionEnd === 'number' && ta.selectionEnd > ta.selectionStart) {
+                        const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
+                        if (sel && !sel.includes('\n') && sel.length <= 80) {
+                            findInput.value = sel;
+                            onTikzFindInput(ta.id);
+                        }
+                    }
+                    findInput.focus();
+                    findInput.select();
+                }
+            }
+        }
+
+        function handleTikzFindKeydown(editorId, event) {
+            if (!event) return;
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                stepTikzFind(editorId, event.shiftKey ? -1 : 1);
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                jumpToTikzFindMatchAndFocus(editorId);
+            }
+        }
+
+        function buildDpTikzCodeEditorHTML(editorId, initialValue, onInputExpr, showCopyBtn = false, copyOnclickExpr = '') {
+            const copyHtml = showCopyBtn
+                ? `<button type="button" class="btn-copy-header dp-tikz-copyimg" onclick="${copyOnclickExpr}">Copy Mã</button>`
+                : '';
+            return `
+                <div class="tikz-code-toolbar">
+                    <div class="tikz-code-toolbar-left">
+                        <span class="tikz-code-label">Mã TikZ</span>
+                        <span id="${editorId}_meta" class="tikz-code-meta"></span>
+                    </div>
+                    <div class="tikz-code-toolbar-right">
+                        <div class="tikz-find-box">
+                            <input type="text" id="${editorId}_find" class="tikz-find-input" placeholder="Tìm mã..." autocomplete="off" spellcheck="false" oninput="onTikzFindInput('${editorId}')" onkeydown="handleTikzFindKeydown('${editorId}', event)">
+                            <span id="${editorId}_find_count" class="tikz-find-count"></span>
+                            <button type="button" class="tikz-find-btn" title="Kết quả trước (Shift+Enter)" onclick="stepTikzFind('${editorId}', -1)">▲</button>
+                            <button type="button" class="tikz-find-btn" title="Kết quả tiếp (Enter)" onclick="stepTikzFind('${editorId}', 1)">▼</button>
+                            <button type="button" id="${editorId}_find_clear" class="tikz-find-btn tikz-find-clear" title="Xóa tìm kiếm" style="display:none;" onclick="clearTikzFind('${editorId}', true)">×</button>
+                        </div>
+                        ${copyHtml}
+                    </div>
+                </div>
+                <div class="tikz-code-editor-wrap" data-editor-for="${editorId}">
+                    <pre id="${editorId}_hl" class="tikz-code-hl" aria-hidden="true"></pre>
+                    <textarea id="${editorId}" class="dp-tikz-noscroll" spellcheck="false" oninput="${onInputExpr}" onkeydown="handleTikzEditorKeydown(this, event)" onkeyup="updateTikzEditorCursor(this)" onclick="updateTikzEditorCursor(this)" onfocus="updateTikzEditorCursor(this)" onblur="updateTikzEditorCursor(this, true)">${escapeHtmlText(initialValue || '')}</textarea>
+                </div>`;
+        }
+
         function autoResizeDpTikzNoScroll(ta) {
             if (!ta) return;
+            if (ta.closest && ta.closest('.tikz-code-editor-wrap')) {
+                ta.style.height = '';
+                refreshTikzEditorHighlight(ta, false);
+                return;
+            }
             const savedY = window.scrollY;
             ta.style.height = 'auto';
             ta.style.height = Math.max(160, ta.scrollHeight + 6) + 'px';
@@ -1896,6 +2810,9 @@
         }
 
         function buildDpTikzBodyHTML(index, state, payload = {}) {
+            if (state === 'no_image') {
+                return `<div style="padding: 1rem; text-align: center; color: var(--text-secondary); font-size: 0.88rem;">ℹ️ KHÔNG CÓ HÌNH — bỏ qua tạo & dán ảnh</div>`;
+            }
             if (state === 'loading') {
                 return `<div style="padding: 1.25rem; text-align: center; color: var(--text-secondary); font-size: 0.9rem;">Đang biên dịch mã LaTeX / TikZ thành hình ảnh PNG...</div>`;
             }
@@ -1945,6 +2862,11 @@
                 if (zoomBtn) zoomBtn.style.display = 'inline-flex';
                 if (copyBtn) copyBtn.style.display = 'inline-flex';
                 if (bodyEl) bodyEl.innerHTML = buildDpTikzBodyHTML(index, 'ready', payload);
+            } else if (state === 'no_image') {
+                if (statusEl) { statusEl.style.color = 'var(--text-secondary)'; statusEl.textContent = 'Không có hình'; }
+                if (zoomBtn) zoomBtn.style.display = 'none';
+                if (copyBtn) copyBtn.style.display = 'none';
+                if (bodyEl) bodyEl.innerHTML = buildDpTikzBodyHTML(index, 'no_image', payload);
             } else if (state === 'error') {
                 if (statusEl) { statusEl.style.color = 'var(--error)'; statusEl.textContent = 'Lỗi chuyển đổi'; }
                 if (zoomBtn) zoomBtn.style.display = 'none';
@@ -1960,6 +2882,16 @@
                 window.tikzRenderPromises[index] = null;
                 return null;
             }
+            if (isNoImageTikz(cleanCode)) {
+                if (window.allParsedData[index]) {
+                    window.allParsedData[index].tikz_image = '';
+                    window.allParsedData[index].tikz_no_image = true;
+                }
+                updateTikzCardUI(index, 'no_image');
+                window.tikzRenderPromises[index] = null;
+                return null;
+            }
+            if (window.allParsedData[index]) window.allParsedData[index].tikz_no_image = false;
             if (!forceRefresh && window._tikzImageCache.has(cleanCode)) {
                 const cached = window._tikzImageCache.get(cleanCode);
                 if (window.allParsedData[index]) window.allParsedData[index].tikz_image = cached.image;
@@ -2038,6 +2970,7 @@
                 }
                 if (active && topTa) {
                     if (fieldTa) topTa.value = fieldTa.value;
+                    refreshTikzEditorHighlight(topTa, false);
                     autoResizeDpTikzNoScroll(topTa);
                     topTa.focus();
                 }
@@ -2059,6 +2992,7 @@
                 if (active) {
                     syncDpFieldTikzPreview(index);
                     if (fieldTa) {
+                        refreshTikzEditorHighlight(fieldTa, false);
                         autoResizeDpTikzNoScroll(fieldTa);
                         fieldTa.focus();
                     }
@@ -2068,10 +3002,12 @@
 
         function onTikzCodeInputLocal(index, textareaEl, source = 'field') {
             if (!textareaEl) return;
+            refreshTikzEditorHighlight(textareaEl, false);
             autoResizeDpTikzNoScroll(textareaEl);
             const twin = document.getElementById(source === 'top' ? `txt_${index}_tikz` : `txt_${index}_tikz_top`);
             if (twin && twin !== textareaEl) {
                 twin.value = textareaEl.value;
+                refreshTikzEditorHighlight(twin, false);
                 if (twin.offsetParent !== null) autoResizeDpTikzNoScroll(twin);
             }
             if (window.allParsedData[index]) {
@@ -2224,6 +3160,52 @@
             });
         }
 
+        function extractHistorySummaryMeta(text) {
+            const clean = String(text || '').replace(/\r/g, '');
+            const headerMatch = clean.match(/^PHIẾU\s+(?:MATHEDITPLUS|TỰ ĐỘNG)\s*-\s*(.+)$/im);
+            const startRaw = headerMatch ? headerMatch[1].trim() : '';
+
+            const footerBlocks = [...clean.matchAll(/={20,}\s*\nKẾT QUẢ:\s*(\d+)\/(\d+)\s*\n([\s\S]*?)(?:\n={20,}|$)/g)];
+            let hasResult = false;
+            let successCount = 0;
+            let totalCount = 0;
+            let durationRaw = '';
+            let endRaw = '';
+
+            if (footerBlocks.length > 0) {
+                const last = footerBlocks[footerBlocks.length - 1];
+                hasResult = true;
+                successCount = parseInt(last[1], 10) || 0;
+                totalCount = parseInt(last[2], 10) || 0;
+                const body = last[3] || '';
+                const durM = body.match(/^Tổng thời gian:\s*(.+)$/m);
+                if (durM) durationRaw = durM[1].trim();
+                const endM = body.match(/^Hoàn thành lúc:\s*(.+)$/m);
+                if (endM) endRaw = endM[1].trim();
+            } else {
+                const resMatches = [...clean.matchAll(/^KẾT QUẢ:\s*(\d+)\/(\d+)\s*$/gm)];
+                if (resMatches.length > 0) {
+                    const lastRes = resMatches[resMatches.length - 1];
+                    hasResult = true;
+                    successCount = parseInt(lastRes[1], 10) || 0;
+                    totalCount = parseInt(lastRes[2], 10) || 0;
+                }
+                const durMatches = [...clean.matchAll(/^Tổng thời gian:\s*(.+)$/gm)];
+                if (durMatches.length > 0) durationRaw = durMatches[durMatches.length - 1][1].trim();
+                const endMatches = [...clean.matchAll(/^Hoàn thành lúc:\s*(.+)$/gm)];
+                if (endMatches.length > 0) endRaw = endMatches[endMatches.length - 1][1].trim();
+            }
+
+            if (!hasResult && startRaw) {
+                const declaredM = clean.match(/^Phiếu gồm\s+(\d+)\s+ID\s*$/im);
+                const statusMatches = [...clean.matchAll(/^- Trạng thái:\s*(.+)$/gm)];
+                successCount = statusMatches.filter(m => m[1].toLowerCase().includes('thành công')).length;
+                totalCount = declaredM ? (parseInt(declaredM[1], 10) || statusMatches.length) : statusMatches.length;
+            }
+
+            return { hasResult, successCount, totalCount, startRaw, durationRaw, endRaw };
+        }
+
         window.loadedFilesData = [];
 
         document.getElementById('historyFile').addEventListener('change', function (e) {
@@ -2238,15 +3220,11 @@
                 const reader = new FileReader();
                 reader.onload = function (evt) {
                     const text = evt.target.result.replace(/\r/g, '');
+                    const meta = extractHistorySummaryMeta(text);
 
-                    const timeMatch = text.match(/PHIẾU TỰ ĐỘNG - (.*)/);
-                    let startTime = timeMatch ? timeMatch[1].trim() : 'Không rõ';
-                    const endTimeMatch = text.match(/Hoàn thành lúc: (.*)/);
-                    let endTime = endTimeMatch ? endTimeMatch[1].trim() : 'Không rõ';
-
-                    let fileTimestamp = parseFileDate(endTime);
+                    let fileTimestamp = parseFileDate(meta.endRaw);
                     if (fileTimestamp === 0) {
-                        fileTimestamp = parseFileDate(startTime);
+                        fileTimestamp = parseFileDate(meta.startRaw);
                     }
                     if (fileTimestamp === 0) {
                         fileTimestamp = Date.now();
@@ -2453,23 +3431,14 @@
                 const text = fileData.content;
                 const fileName = fileData.name;
 
-                const resultMatch = text.match(/KẾT QUẢ:\s*(\d+)\/(\d+)/);
-                const successCount = resultMatch ? parseInt(resultMatch[1]) : 0;
-                const totalCount = resultMatch ? parseInt(resultMatch[2]) : 0;
-                const failCount = totalCount - successCount;
-
-                const timeMatch = text.match(/PHIẾU TỰ ĐỘNG - (.*)/);
-                let startTime = timeMatch ? timeMatch[1].trim() : 'Không rõ';
-
-                const durationMatch = text.match(/Tổng thời gian: (.*)/);
-                let duration = durationMatch ? durationMatch[1].trim() : 'Không rõ';
-
-                const endTimeMatch = text.match(/Hoàn thành lúc: (.*)/);
-                let endTime = endTimeMatch ? endTimeMatch[1].trim() : 'Không rõ';
+                const meta = extractHistorySummaryMeta(text);
+                const successCount = meta.successCount;
+                const totalCount = meta.totalCount;
+                const failCount = Math.max(0, totalCount - successCount);
 
                 function formatDateTime(dtStr) {
-                    if (dtStr === 'Không rõ') return dtStr;
-                    const parts = dtStr.split(' ');
+                    if (!dtStr || dtStr === 'Không rõ') return 'Không rõ';
+                    const parts = dtStr.trim().split(/\s+/);
                     if (parts.length === 2) {
                         return parts[1] + ' ' + parts[0];
                     }
@@ -2477,25 +3446,37 @@
                 }
 
                 function formatDuration(durStr) {
-                    if (durStr === 'Không rõ') return durStr;
+                    if (!durStr || durStr === 'Không rõ') return 'Không rõ';
                     let h = 0, m = 0, s = 0;
                     const hMatch = durStr.match(/(\d+)\s*giờ/);
                     const mMatch = durStr.match(/(\d+)\s*phút/);
                     const sMatch = durStr.match(/(\d+)\s*giây/);
+                    if (!hMatch && !mMatch && !sMatch) return 'Không rõ';
 
-                    if (hMatch) h = parseInt(hMatch[1]);
-                    if (mMatch) m = parseInt(mMatch[1]);
-                    if (sMatch) s = parseInt(sMatch[1]);
+                    if (hMatch) h = parseInt(hMatch[1], 10);
+                    if (mMatch) m = parseInt(mMatch[1], 10);
+                    if (sMatch) s = parseInt(sMatch[1], 10);
 
                     const pad = (num) => num.toString().padStart(2, '0');
                     return `${pad(h)}:${pad(m)}:${pad(s)}`;
                 }
 
-                startTime = formatDateTime(startTime);
-                endTime = formatDateTime(endTime);
-                duration = formatDuration(duration);
+                const startTime = formatDateTime(meta.startRaw || 'Không rõ');
+                const endTime = formatDateTime(meta.endRaw || 'Không rõ');
+                let duration = formatDuration(meta.durationRaw || 'Không rõ');
+                if ((duration === 'Không rõ' || duration === '00:00:00') && meta.startRaw && meta.endRaw) {
+                    const startTs = parseFileDate(meta.startRaw);
+                    const endTs = parseFileDate(meta.endRaw);
+                    if (startTs > 0 && endTs > startTs) {
+                        const diff = Math.round((endTs - startTs) / 1000);
+                        const hh = Math.floor(diff / 3600).toString().padStart(2, '0');
+                        const mm = Math.floor((diff % 3600) / 60).toString().padStart(2, '0');
+                        const ss = (diff % 60).toString().padStart(2, '0');
+                        duration = `${hh}:${mm}:${ss}`;
+                    }
+                }
 
-                if (resultMatch) {
+                if (meta.hasResult || meta.startRaw) {
                     headerHtml += `
                     <div class="dp-summary-card">
                         <!-- Nút xóa file (Góc phải trên) -->
@@ -2595,16 +3576,20 @@
 
             sortedEntries.forEach((entry) => {
                 const parsed = parseNotebookOutputLocal(entry.rawNotebookContent, validIndex);
-                if (parsed.tikzLatex) {
+                const isNoImg = isNoImageTikz(parsed.tikzLatex);
+                if (parsed.tikzLatex && !isNoImg) {
                     tikzJobs.push({ index: validIndex, code: parsed.tikzLatex });
                 }
-                const tikzBadge = parsed.tikzLatex ? `<span style="font-size: 0.72rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--mep-lightblue-container); color: var(--mep-on-lightblue-container); margin-left: 0.25rem;" title="Có hình vẽ LaTeX/TikZ (Mục 5)">TikZ</span>` : '';
+                const tikzBadge = (parsed.tikzLatex && !isNoImg) ? `<span style="font-size: 0.72rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--mep-lightblue-container); color: var(--mep-on-lightblue-container); margin-left: 0.25rem;" title="Có hình vẽ LaTeX/TikZ (Mục 5)">TikZ</span>` : '';
+                if (isNoImg) {
+                    window._dpTikzStateMap[validIndex] = { state: 'no_image', payload: {} };
+                }
                 const tikzPreviewHtml = parsed.tikzLatex ? `
                 <div id="tikz_box_${validIndex}" class="backup-img-wrapper dp-tikz-card">
                     <div class="dp-tikz-hdr">
                         <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                             <span>TikZ</span>
-                            <span id="tikz_status_${validIndex}" style="font-size: 0.76rem; color: var(--warning);">Đang chờ...</span>
+                            <span id="tikz_status_${validIndex}" style="font-size: 0.76rem; color: ${isNoImg ? 'var(--text-secondary)' : 'var(--warning)'};">${isNoImg ? 'Không có hình' : 'Đang chờ...'}</span>
                         </div>
                         <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
                             <button id="tikz_edit_top_btn_${validIndex}" type="button" class="btn-copy-header dp-tikz-zoom" onclick="toggleTikzSplitLocal(${validIndex}, 'top', event)">Sửa</button>
@@ -2615,14 +3600,10 @@
                     </div>
                     <div id="tikz_top_grid_${validIndex}" class="dp-tikz-split-grid">
                         <div class="dp-tikz-code-col">
-                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
-                                <span style="font-size: 12px; font-weight: 700; color: var(--mep-on-surface-variant);">Mã LaTeX / TikZ</span>
-                                <button type="button" class="btn-copy-header dp-tikz-copyimg" onclick="copyValue(this, 'txt_${validIndex}_tikz_top')">Copy Mã</button>
-                            </div>
-                            <textarea id="txt_${validIndex}_tikz_top" class="dp-tikz-noscroll" spellcheck="false" oninput="onTikzCodeInputLocal(${validIndex}, this, 'top')">${escapeHtmlText(parsed.tikzLatex)}</textarea>
+                            ${buildDpTikzCodeEditorHTML(`txt_${validIndex}_tikz_top`, parsed.tikzLatex, `onTikzCodeInputLocal(${validIndex}, this, 'top')`, true, `copyValue(this, 'txt_${validIndex}_tikz_top')`)}
                         </div>
                         <div class="dp-tikz-img-col">
-                            <div id="tikz_body_${validIndex}" style="width: 100%;"></div>
+                            <div id="tikz_body_${validIndex}" style="width: 100%;">${isNoImg ? buildDpTikzBodyHTML(validIndex, 'no_image') : ''}</div>
                         </div>
                     </div>
                 </div>` : '';
@@ -2720,16 +3701,53 @@
             }
 
             container.innerHTML = headerHtml + html;
+            container.querySelectorAll('.tikz-code-editor-wrap > textarea').forEach((ta) => refreshTikzEditorHighlight(ta, false));
             if (tikzJobs.length > 0) {
                 runTikzQueueForCards(tikzJobs, currentTikzSession, 2);
             }
 
             updateFlaggedCount();
             updateStarredIds();
+            updateCollapseAllBtnState();
 
             setTimeout(() => {
                 document.querySelectorAll('.section-body .field-group textarea').forEach(autoResize);
             }, 100);
+        }
+
+        function updateCollapseAllBtnState() {
+            const btn = document.getElementById('collapseAllBtn');
+            const badge = document.getElementById('collapse_open_badge');
+            if (!btn) return;
+            let openCount = 0;
+            document.querySelectorAll('.card .section-body').forEach((body) => {
+                if (body.style.display === 'flex' || body.style.display === 'block') {
+                    openCount++;
+                }
+            });
+            btn.classList.toggle('has-open', openCount > 0);
+            if (badge) badge.textContent = String(openCount);
+            btn.title = openCount > 0
+                ? `Thu gọn hết các card (đang mở ${openCount})`
+                : 'Thu gọn hết các card';
+        }
+
+        function collapseAllCards() {
+            const bodies = document.querySelectorAll('.card .section-body');
+            let changed = 0;
+            bodies.forEach((body) => {
+                if (body.style.display !== 'none' && body.style.display !== '') {
+                    body.style.display = 'none';
+                    changed++;
+                }
+            });
+            updateCollapseAllBtnState();
+            const btn = document.getElementById('collapseAllBtn');
+            if (btn) {
+                btn.style.transform = 'scale(0.92)';
+                setTimeout(() => { btn.style.transform = ''; }, 140);
+            }
+            return changed;
         }
 
         function toggleCardBody(index) {
@@ -2737,6 +3755,7 @@
 
             if (body.style.display === 'none' || body.style.display === '') {
                 body.style.display = 'flex';
+                updateCollapseAllBtnState();
                 setTimeout(() => {
                     body.querySelectorAll('.field-group textarea').forEach(autoResize);
                     const actionsDiv = body.querySelector('.action-buttons-grid');
@@ -2748,6 +3767,7 @@
                 }, 50);
             } else {
                 body.style.display = 'none';
+                updateCollapseAllBtnState();
             }
         }
 
@@ -2766,6 +3786,11 @@
         }
 
         function autoResize(textarea) {
+            if (!textarea) return;
+            if (textarea.classList && textarea.classList.contains('dp-tikz-noscroll')) {
+                autoResizeDpTikzNoScroll(textarea);
+                return;
+            }
             textarea.style.height = 'auto';
             let newHeight = textarea.scrollHeight + 5;
             if (newHeight > 250) {
@@ -2915,6 +3940,10 @@
                 }
             }
 
+            if (isNoImageTikz(data.tikz_latex)) {
+                data.tikz_image = '';
+                data.tikz_no_image = true;
+            }
             navigator.clipboard.writeText(JSON.stringify(data)).then(() => {
                 btn.style.opacity = '0.4';
                 btn.style.transform = 'scale(0.95)';
@@ -3096,17 +4125,17 @@
             const k = (key || '').toLowerCase();
             const v = (value || '').toUpperCase();
             if (k.includes('độ khó') || k.includes('mức độ')) {
-                if (v.includes('M1') || v.includes('NHẬN BIẾT')) return { cls: 'meta-diff-m1', isCtx: false, full: false };
-                if (v.includes('M3') || v.includes('VẬN DỤNG')) return { cls: 'meta-diff-m3', isCtx: false, full: false };
-                return { cls: 'meta-diff-m2', isCtx: false, full: false };
+                if (v.includes('M1') || v.includes('NHẬN BIẾT')) return { cls: 'meta-diff-m1', isCtx: false, full: false, label: 'Độ khó' };
+                if (v.includes('M3') || v.includes('VẬN DỤNG')) return { cls: 'meta-diff-m3', isCtx: false, full: false, label: 'Độ khó' };
+                return { cls: 'meta-diff-m2', isCtx: false, full: false, label: 'Độ khó' };
             }
-            if (k.includes('iid') || k.includes('id kct') || k.startsWith('id ')) return { cls: 'meta-iid', isCtx: false, full: false };
-            if (k.includes('động từ') || k.includes('năng lực')) return { cls: 'meta-verb', isCtx: false, full: false };
-            if (k.includes('thẻ') || k.includes('tag') || k.includes('thực tiễn')) return { cls: 'meta-tag', isCtx: false, full: false };
-            if (k.includes('nội dung kct') || k.includes('yêu cầu cần đạt')) return { cls: 'meta-chapter', isCtx: true, full: true };
-            if (k.includes('chương') || k.includes('bài') || k.includes('chủ đề')) return { cls: 'meta-chapter', isCtx: true, full: false };
+            if (k.includes('iid') || k.includes('id kct') || k.startsWith('id ')) return { cls: 'meta-iid', isCtx: false, full: false, label: 'IID' };
+            if (k.includes('động từ') || k.includes('năng lực')) return { cls: 'meta-verb', isCtx: false, full: false, label: 'Động từ', splitVerbs: true };
+            if (k.includes('thẻ') || k.includes('tag') || k.includes('thực tiễn')) return { cls: 'meta-tag', isCtx: false, full: false, label: 'Thẻ' };
+            if (k.includes('nội dung kct') || k.includes('yêu cầu cần đạt') || k === 'kct') return { cls: 'meta-kct', isCtx: true, full: true, label: 'KCT' };
+            if (k.includes('chương') || k.includes('bài') || k.includes('chủ đề')) return { cls: 'meta-chapter', isCtx: true, full: false, label: key };
             const isLong = (value || '').length > 42;
-            return { cls: 'meta-default', isCtx: isLong, full: (value || '').length > 80 };
+            return { cls: 'meta-default', isCtx: isLong, full: (value || '').length > 80, label: key };
         }
 
         function renderMetadataCompactLocal(metadataList) {
@@ -3114,8 +4143,17 @@
             const ctxItems = [];
             for (const item of metadataList) {
                 const sty = classifyMetadataChipLocal(item.key, item.value);
-                if (sty.isCtx) ctxItems.push({ item, sty });
-                else pills.push({ item, sty });
+                if (sty.splitVerbs) {
+                    const parts = String(item.value || '').split(/[,;•|\n]+/).map((s) => s.trim()).filter(Boolean);
+                    const list = parts.length > 0 ? parts : [item.value];
+                    for (const vPart of list) {
+                        pills.push({ item: { key: sty.label, value: vPart }, sty });
+                    }
+                } else {
+                    const normItem = { key: sty.label || item.key, value: item.value };
+                    if (sty.isCtx) ctxItems.push({ item: normItem, sty });
+                    else pills.push({ item: normItem, sty });
+                }
             }
             const mkChip = ({ item, sty }, isBox) => {
                 const cls = `meta-chip ${sty.cls}${isBox ? ' ctx-box' : ''}${isBox && sty.full ? ' full-span' : ''}`;
@@ -3678,7 +4716,7 @@
                     let cmdIdx = -1;
                     for (let i = 0; i < lines.length; i++) {
                         const clean = lines[i].replace(/^[#*_\s]+|[#*_\s]+$/g, '').trim();
-                        if (/^xét tính đúng\s*[-,\/]?\s*sai của các khẳng định sau:?$/i.test(clean)) {
+                        if (/^xét tính đúng\s*[-,\/]?\s*sai(?:\s+(?:của\s+)?(?:các|những|hai|ba|bốn|[2-4])\s+(?:khẳng định|phát biểu|mệnh đề)\s+(?:sau|sau đây))?\s*:?$/i.test(clean)) {
                             cmdIdx = i;
                             break;
                         }
@@ -3687,13 +4725,17 @@
                     if (cmdIdx !== -1) {
                         deBai = lines.slice(0, cmdIdx + 1).join('\n').trim();
                         options = lines.slice(cmdIdx + 1).map(l => l.trim());
-                        options = options.map(opt => opt.replace(/^[\-\*\+]\s*/, '').replace(/^[A-D][\.\)]\s*/i, '').replace(/^Khẳng định\s+[1-4][\.\:]\s*/i, ''));
-                    } else if (lines.length >= 5) {
-                        options = lines.slice(-4).map(l => l.trim());
-                        deBai = lines.slice(0, -4).join('\n').trim();
-                        options = options.map(opt => opt.replace(/^[\-\*\+]\s*/, '').replace(/^[A-D][\.\)]\s*/i, ''));
+                        options = options.map(opt => opt.replace(/^[\-\*\+]\s*/, '').replace(/^[A-D][\.\)]\s*/i, '').replace(/^(?:Khẳng định|Phát biểu|Mệnh đề)\s+[1-4][\.\:]\s*/i, ''));
                     } else {
-                        deBai = questionText;
+                        const ansTf = ansMatch ? ansMatch[1].toLowerCase().match(/(đúng|sai)/g) : null;
+                        const tfSliceLen = (ansTf && ansTf.length >= 2 && ansTf.length <= 4) ? ansTf.length : 4;
+                        if (lines.length >= tfSliceLen + 1) {
+                            options = lines.slice(-tfSliceLen).map(l => l.trim());
+                            deBai = lines.slice(0, -tfSliceLen).join('\n').trim();
+                            options = options.map(opt => opt.replace(/^[\-\*\+]\s*/, '').replace(/^[A-D][\.\)]\s*/i, '').replace(/^(?:Khẳng định|Phát biểu|Mệnh đề)\s+[1-4][\.\:]\s*/i, ''));
+                        } else {
+                            deBai = questionText;
+                        }
                     }
                 } else if (lines.length >= 5) {
                     options = lines.slice(-4).map(l => l.trim());
@@ -3793,7 +4835,7 @@
             if (isMultipleChoice) {
                 deBai = fixIncompleteQuestion(deBai);
             }
-            if (options.length === 4) {
+            if (options.length > 0) {
                 options = options.map(opt => capitalizeFirstLetter(opt));
             }
 
@@ -3986,7 +5028,8 @@
                 options: options,
                 correct_answer: parsedAnswerData,
                 tikz_latex: tikzLatex,
-                tikz_image: ''
+                tikz_image: '',
+                tikz_no_image: isNoImageTikz(tikzLatex)
             };
 
             let textHtml = '';
@@ -4014,8 +5057,8 @@
                             </div>
                             <div id="${containerId}" style="display: none; margin-top: 8px;">
                                 <div id="tikz_field_grid_${index}" class="dp-tikz-split-grid">
-                                    <div style="min-width: 0; width: 100%;">
-                                        <textarea id="${textId}" class="dp-tikz-noscroll" spellcheck="false" oninput="onTikzCodeInputLocal(${index}, this, 'field')">${escapeHtmlText(value)}</textarea>
+                                    <div style="min-width: 0; width: 100%; display: flex; flex-direction: column; gap: 6px;">
+                                        ${buildDpTikzCodeEditorHTML(textId, value, `onTikzCodeInputLocal(${index}, this, 'field')`, false)}
                                     </div>
                                     <div id="tikz_field_preview_${index}" class="dp-tikz-img-col" style="display: none;"></div>
                                 </div>
@@ -4078,7 +5121,7 @@
                 `;
             };
 
-            addField('Đề bài', deBai, 'mep-btn-blue-soft', 'ĐỀ BÀI', 'debai');
+            addField('Đề bài', deBai, 'mep-btn-blue-mid', 'ĐỀ BÀI', 'debai');
 
             if (options.length > 0) {
                 const labels = isTrueFalse
@@ -4086,20 +5129,14 @@
                     : ['Đáp án A', 'Đáp án B', 'Đáp án C', 'Đáp án D'];
                 const btnPrefix = isTrueFalse ? 'KĐ' : 'LC';
                 options.forEach((opt, idx) => {
-                    addField(labels[idx] || `Phương án ${idx + 1}`, opt, '', `${btnPrefix}${idx + 1}`, `opt${idx}`);
+                    addField(labels[idx] || `Phương án ${idx + 1}`, opt, 'mep-btn-blue-soft', `${btnPrefix}${idx + 1}`, `opt${idx}`);
                 });
             }
 
-            if (formattedHint) addField('Gợi ý', formattedHint, 'mep-btn-yellow', 'GỢI Ý', 'goiy');
-            if (formattedSol) addField('Lời giải', formattedSol, 'mep-btn-blue-soft', 'LỜI GIẢI', 'loigiai');
-            if (metadataList.length > 0) {
-                addField('Mục 4', metadataList.map(m => `- ${m.key}: ${m.value}`).join('\n'), '', 'MỤC 4', 'meta');
-            }
+            if (formattedHint) addField('Gợi ý', formattedHint, 'mep-btn-blue-mid', 'GỢI Ý', 'goiy');
+            if (formattedSol) addField('Lời giải', formattedSol, 'mep-btn-blue-mid', 'LỜI GIẢI', 'loigiai');
             if (tikzLatex) {
-                addField('TikZ', tikzLatex, 'mep-btn-blue-soft', 'MÃ TIKZ', 'tikz');
-                btnHtml += `
-                    <button class="btn-colored-copy mep-btn-yellow" onclick="copyTikzImageLocal(this, ${index}, event)" title="Copy hình ảnh TikZ đã chuyển đổi">COPY ẢNH</button>
-                `;
+                addField('TikZ', tikzLatex, 'mep-btn-yellow', 'MÃ TIKZ', 'tikz');
             }
 
             const fullPromptVal = formatFullPrompt({ typeCode, debai: deBai, options });
@@ -4162,7 +5199,7 @@
             }
 
             btnHtml += `
-                <button class="btn-colored-copy mep-btn-yellow" onclick="copyAllToJSON(this, ${index})" title="Copy toàn bộ JSON">
+                <button class="btn-colored-copy mep-btn-danger" onclick="copyAllToJSON(this, ${index})" title="Copy toàn bộ JSON">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                     COPY ALL
                 </button>
@@ -4458,6 +5495,8 @@
         const DEFAULT_QUICK_PROMPTS = {
             dung_sai: "Xét tính đúng sai của các khẳng định sau:",
             keo_tha: "Kéo ô thích hợp thả vào vị trí tương ứng để hoàn thành các câu sau:",
+            noi_cot: "Nối cột bên trái với cột bên phải để tạo thành câu hoàn chỉnh:",
+            comment: "Đã biên tập",
             tu_nhien_1: "Điền số tự nhiên thích hợp vào chỗ trống:",
             tu_nhien_2: "Điền số tự nhiên thích hợp vào chỗ trống, làm tròn kết quả đến hàng đơn vị:",
             nguyen_1: "Điền số nguyên thích hợp vào chỗ trống:",
@@ -4489,6 +5528,11 @@
                 const el = document.getElementById('label_' + key);
                 if (el) el.textContent = quickPrompts[key];
             }
+            const commentBtn = document.getElementById('btnQuickComment');
+            if (commentBtn) {
+                const commentVal = quickPrompts.comment || DEFAULT_QUICK_PROMPTS.comment || 'Đã biên tập';
+                commentBtn.title = `Copy: ${commentVal}`;
+            }
         }
 
         function copyQuickPrompt(key) {
@@ -4503,7 +5547,7 @@
         }
 
         function copyCommentText(text, btn) {
-            const comment = text || "Đã biên tập";
+            const comment = text || quickPrompts.comment || DEFAULT_QUICK_PROMPTS.comment || "Đã biên tập";
             navigator.clipboard.writeText(comment).then(() => {
                 showQuickToast(`Đã copy comment: "${comment}"`);
                 if (btn) {
@@ -4535,7 +5579,18 @@
             const isOpen = target && target.classList.contains('show');
             closeAllQuickDropdowns();
             if (!isOpen && target) {
+                target.style.left = '';
+                target.style.right = '0';
                 target.classList.add('show');
+                const r = target.getBoundingClientRect();
+                if (r.left < 8) {
+                    target.style.right = 'auto';
+                    target.style.left = '0';
+                    const r2 = target.getBoundingClientRect();
+                    if (r2.right > window.innerWidth - 8) {
+                        target.style.left = `${Math.round(window.innerWidth - 8 - r2.right)}px`;
+                    }
+                }
             }
         }
 

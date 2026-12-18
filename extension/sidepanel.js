@@ -147,9 +147,9 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
         if (btn) {
             btn.classList.toggle('active', geminiWorkMode);
             btn.textContent = geminiWorkMode ? 'Work' : 'Thường';
-            btn.title = geminiWorkMode
+            btn.setAttribute('data-tip', geminiWorkMode
                 ? 'Đang bật: Tự động chọn Gemini Work (Nhiệm vụ) khi mở chat mới hoặc bấm Ctrl+Shift+O'
-                : 'Đang tắt: Giữ chế độ Gemini thường (Cuộc trò chuyện)';
+                : 'Đang tắt: Giữ chế độ Gemini thường (Cuộc trò chuyện)');
         }
         if (save) {
             try { localStorage.setItem('mep_gemini_work_mode_v1', geminiWorkMode ? 'true' : 'false'); } catch (_) {}
@@ -191,10 +191,11 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
         while (box.children.length > 90) box.removeChild(box.firstChild);
     }
 
-    function makeWorkerPill(cls, text) {
+    function makeWorkerPill(cls, text, tip = '') {
         const span = document.createElement('span');
         span.className = `worker-pill ${cls}`;
         span.textContent = text;
+        if (tip) span.setAttribute('data-tip', tip);
         return span;
     }
 
@@ -207,40 +208,38 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
         const hasExtTabs = !!(snap && snap.ext_direct_ready);
         if (badge) {
             badge.className = 'ws-badge';
-            if (serverOnline && (hasExtTabs || (snap && snap.ext_connected))) {
+            if (serverOnline) {
                 badge.classList.add('ok');
-                badge.textContent = '● Ext + Server OK';
-            } else if (hasExtTabs) {
-                badge.classList.add('ok');
-                badge.textContent = '● Ext Trực tiếp (Tắt Server)';
-            } else if (serverOnline) {
-                badge.classList.add('wait');
-                badge.textContent = '● Server OK (Mở LMS/Gemini)';
+                badge.textContent = '● SERVER';
+                badge.setAttribute('data-tip', 'Server (:5055) đã kết nối — sẵn sàng biên dịch TikZ & lưu History');
             } else {
-                badge.textContent = '● Mất Server';
+                badge.textContent = '● SERVER';
+                badge.setAttribute('data-tip', 'Server (:5055) chưa kết nối — bật server.py để biên dịch TikZ & lưu History');
             }
         }
 
-        if (hasExtTabs) {
-            bar.appendChild(makeWorkerPill('ok', 'Điều phối trực tiếp (Extension)'));
-        } else if (snap && snap.ext_connected) {
-            bar.appendChild(makeWorkerPill('ok', 'Extension Online'));
+        if (hasExtTabs || (snap && snap.ext_connected)) {
+            bar.appendChild(makeWorkerPill('ok', '● Ext', hasExtTabs ? 'Extension: Điều phối trực tiếp sẵn sàng' : 'Extension: Đã kết nối'));
+        } else {
+            bar.appendChild(makeWorkerPill('err', '● Ext', 'Extension: Chưa kết nối'));
         }
 
         const lms = (snap && snap.lms) || [];
         if (lms.length > 0) {
             const w = lms[0];
-            bar.appendChild(makeWorkerPill(w.state === 'busy' ? 'busy' : 'ok', `LMS: ${w.status_text || 'Sẵn sàng'}`));
+            const isBusy = w.state === 'busy';
+            bar.appendChild(makeWorkerPill(isBusy ? 'busy' : 'ok', '● LMS', `LMS: ${w.status_text || (isBusy ? 'Đang xử lý' : 'Sẵn sàng')}`));
         } else {
-            bar.appendChild(makeWorkerPill('err', 'LMS: Chưa mở tab'));
+            bar.appendChild(makeWorkerPill('err', '● LMS', 'LMS: Chưa mở tab LotusLMS'));
         }
 
         const gems = (snap && snap.gemini) || [];
         if (gems.length === 0) {
-            bar.appendChild(makeWorkerPill('err', 'Gemini: Chưa mở tab'));
+            bar.appendChild(makeWorkerPill('err', '● Gemini', 'Gemini: Chưa mở tab Gemini'));
         } else {
             for (const g of gems) {
-                bar.appendChild(makeWorkerPill(g.state === 'busy' ? 'busy' : 'ok', `Gemini #${g.slot}: ${g.status_text || 'Sẵn sàng'}`));
+                const isBusy = g.state === 'busy';
+                bar.appendChild(makeWorkerPill(isBusy ? 'busy' : 'ok', `● G${g.slot}`, `Gemini #${g.slot}: ${g.status_text || (isBusy ? 'Đang xử lý' : 'Sẵn sàng')}`));
             }
         }
     }
@@ -456,6 +455,15 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
         return box;
     }
 
+    function isNoImageTikz(code) {
+        if (globalThis.MEPParser && typeof globalThis.MEPParser.isNoImageTikz === 'function') {
+            return globalThis.MEPParser.isNoImageTikz(code);
+        }
+        if (!code || typeof code !== 'string') return false;
+        const normalized = code.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd');
+        return /khong\s+co\s+hinh/i.test(normalized);
+    }
+
     function renderParsedPreviewCard(qid, pure, rawText) {
         if (!pure || !pure.parsedData) return;
         const pd = pure.parsedData;
@@ -475,7 +483,7 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
         if (pure.answerTitleStr) metaRow.appendChild(makeParsedPill(`Đáp án: ${pure.answerTitleStr}`));
         const metaCount = Array.isArray(pd.metadata) ? pd.metadata.length : 0;
         if (metaCount > 0) metaRow.appendChild(makeParsedPill(`Mục 4: ${metaCount} trường`));
-        metaRow.appendChild(makeParsedPill(pd.tikz_image ? 'TikZ PNG Ready' : (pd.tikz_latex ? 'Có TikZ' : 'Không TikZ')));
+        metaRow.appendChild(makeParsedPill(isNoImageTikz(pd.tikz_latex) ? 'Không có hình' : (pd.tikz_image ? 'TikZ PNG Ready' : (pd.tikz_latex ? 'Có TikZ' : 'Không TikZ'))));
 
         fieldsList.textContent = '';
         if (pd.debai) fieldsList.appendChild(makeParsedFieldBox('1. Đề bài', pd.debai));
@@ -759,14 +767,21 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
             typeCode = payloadData.typeCode || 'N/A';
             renderParsedPreviewCard(id, pure, outputText);
 
-            if (payloadData.tikz_latex && payloadData.tikz_latex.trim()) {
+            const noImgTikz = isNoImageTikz(payloadData.tikz_latex);
+            if (payloadData.tikz_latex && payloadData.tikz_latex.trim() && !noImgTikz) {
                 addConsoleLog(`[${slotLabel} | ${id}] ⏳ Đang tạo ảnh TikZ trước khi điền LMS...`, 'STATUS');
                 const tikzRes = await renderTikzOnServer(payloadData.tikz_latex);
                 payloadData.tikz_image = tikzRes.image;
+                payloadData.tikz_no_image = false;
                 renderParsedPreviewCard(id, pure, outputText);
                 showPreviewCard(tikzRes.image, `✅ ${id} · ${pure.questionTypeStr}${pure.answerTitleStr ? ' (' + pure.answerTitleStr + ')' : ''}`, true);
                 addConsoleLog(`[${slotLabel} | ${id}] ✅ Tạo xong ảnh TikZ (${tikzRes.engine || 'tikz'}, ${tikzRes.elapsed_ms || 0}ms).`, 'OK');
             } else {
+                payloadData.tikz_image = '';
+                if (noImgTikz) {
+                    payloadData.tikz_no_image = true;
+                    addConsoleLog(`[${slotLabel} | ${id}] ℹ️ Mã TikZ báo "KHÔNG CÓ HÌNH" — bỏ qua tạo & dán ảnh.`, 'INFO');
+                }
                 showPreviewCard(capData.image, `✅ ${id} · ${pure.questionTypeStr}${pure.answerTitleStr ? ' (' + pure.answerTitleStr + ')' : ''}`, true);
             }
 
@@ -1303,7 +1318,13 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
             st.style.color = 'var(--ok)';
             st.textContent = `✅ Đã tách (${pure.questionTypeStr}${pure.answerTitleStr ? ' · ' + pure.answerTitleStr : ''})`;
 
-            if (renderTikz && pure.parsedData.tikz_latex && pure.parsedData.tikz_latex.trim()) {
+            if (isNoImageTikz(pure.parsedData.tikz_latex)) {
+                pure.parsedData.tikz_image = '';
+                pure.parsedData.tikz_no_image = true;
+                st.style.color = 'var(--ok)';
+                st.textContent = `✅ Đã tách (${pure.questionTypeStr}${pure.answerTitleStr ? ' · ' + pure.answerTitleStr : ''} · Không có hình — bỏ qua dán ảnh)`;
+            } else if (renderTikz && pure.parsedData.tikz_latex && pure.parsedData.tikz_latex.trim()) {
+                pure.parsedData.tikz_no_image = false;
                 st.style.color = 'var(--accent)';
                 st.textContent = '⏳ Đang tạo ảnh TikZ từ Output thủ công...';
                 const p = (async () => {
@@ -1400,6 +1421,7 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
                 const box = el('manual_import_box');
                 const open = box.style.display === 'none';
                 box.style.display = open ? 'block' : 'none';
+                el('toggleManualImportBtn').textContent = open ? '▲ Thu' : 'Mở ▾';
                 if (open && el('manual_output_input')) el('manual_output_input').focus();
             });
         }
@@ -1408,6 +1430,11 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
                 try {
                     const txt = await navigator.clipboard.readText();
                     if (txt && txt.trim()) {
+                        const box = el('manual_import_box');
+                        if (box && box.style.display === 'none') {
+                            box.style.display = 'block';
+                            if (el('toggleManualImportBtn')) el('toggleManualImportBtn').textContent = '▲ Thu';
+                        }
                         el('manual_output_input').value = txt;
                         await parseManualOutput(txt, true);
                     } else {
@@ -1510,11 +1537,92 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
         window.addEventListener('offline', handleNetworkLoss);
     }
 
+    function initDelayedTooltips() {
+        const tipEl = el('mepTooltip');
+        if (!tipEl) return;
+
+        document.querySelectorAll('[title]').forEach((node) => {
+            const t = node.getAttribute('title');
+            if (t && !node.hasAttribute('data-tip')) node.setAttribute('data-tip', t);
+            node.removeAttribute('title');
+        });
+
+        let hoverTimer = null;
+        let currentTarget = null;
+        const HOVER_DELAY_MS = 480;
+
+        const hideTip = () => {
+            if (hoverTimer) {
+                clearTimeout(hoverTimer);
+                hoverTimer = null;
+            }
+            currentTarget = null;
+            tipEl.classList.remove('show');
+        };
+
+        const positionAndShowTip = (target) => {
+            if (!target || !document.body.contains(target)) return;
+            const txt = target.getAttribute('data-tip');
+            if (!txt) return;
+            tipEl.textContent = txt;
+            tipEl.classList.remove('show');
+            tipEl.style.left = '0px';
+            tipEl.style.top = '0px';
+
+            const r = target.getBoundingClientRect();
+            const tw = tipEl.offsetWidth || 180;
+            const th = tipEl.offsetHeight || 28;
+            const pad = 8;
+
+            let left = r.left + (r.width - tw) / 2;
+            left = Math.max(pad, Math.min(window.innerWidth - tw - pad, left));
+
+            let top = r.bottom + 7;
+            if (top + th > window.innerHeight - pad && r.top - th - 7 >= pad) {
+                top = r.top - th - 7;
+            }
+            tipEl.style.left = `${Math.round(left)}px`;
+            tipEl.style.top = `${Math.round(top)}px`;
+            tipEl.classList.add('show');
+        };
+
+        document.addEventListener('mouseover', (e) => {
+            const target = e.target && e.target.closest ? e.target.closest('[data-tip]') : null;
+            if (!target) {
+                hideTip();
+                return;
+            }
+            if (target === currentTarget) return;
+            hideTip();
+            currentTarget = target;
+            hoverTimer = setTimeout(() => {
+                hoverTimer = null;
+                if (currentTarget === target) positionAndShowTip(target);
+            }, HOVER_DELAY_MS);
+        });
+
+        document.addEventListener('mouseout', (e) => {
+            if (!currentTarget) return;
+            const rel = e.relatedTarget;
+            if (!rel || !currentTarget.contains(rel)) {
+                hideTip();
+            }
+        });
+
+        document.addEventListener('mousedown', hideTip, true);
+        document.addEventListener('keydown', hideTip, true);
+        window.addEventListener('scroll', hideTip, true);
+    }
+
     function init() {
         applyTheme((() => { try { return localStorage.getItem(THEME_KEY) || 'light'; } catch (_) { return 'light'; } })(), false);
         updateGradeButtonsUI(currentGrade);
         setGeminiCount(geminiTabCount);
         setGeminiWorkMode(geminiWorkMode, false);
+        if (el('reedit_mode_checkbox')) el('reedit_mode_checkbox').checked = false;
+        if (el('auto_retry_failed_checkbox')) el('auto_retry_failed_checkbox').checked = false;
+        if (el('reedit_folder_container')) el('reedit_folder_container').style.display = 'none';
+        initDelayedTooltips();
         const savedPrompt = (() => { try { return localStorage.getItem(STORAGE_PROMPT); } catch (_) { return ''; } })();
         el('gemini_prompt_input').value = savedPrompt && savedPrompt.trim() ? savedPrompt : buildDefaultPrompt(currentGrade);
 

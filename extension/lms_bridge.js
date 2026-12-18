@@ -1,7 +1,7 @@
 (() => {
     'use strict';
 
-    const BRIDGE_VERSION = '20261206_v12';
+    const BRIDGE_VERSION = '20261209_v16';
     if (window.__MEP_LMS_VERSION__ === BRIDGE_VERSION && window.__MEP_LMS_API) return;
     window.__MEP_LMS_BRIDGE__ = true;
     window.__MEP_LMS_VERSION__ = BRIDGE_VERSION;
@@ -43,6 +43,10 @@
         if (!el || !el.isConnected) return null;
         if (el.matches('input[type="checkbox"], input[type="radio"]')) {
             return el.closest('label') || el.parentElement || el;
+        }
+        // Quill .ql-editor on LotusLMS is often 0x0 / hidden behind display-html-wrapper -> highlight the visible wrapper
+        if (el.matches('.ql-editor')) {
+            return el.closest('.wrapper-quill') || el.closest('.ql-container') || el;
         }
         return el;
     }
@@ -1341,6 +1345,21 @@
         return new File([arr], 'tikz-diagram.png', { type: mime });
     }
 
+    function isNoImageTikz(code) {
+        if (!code || typeof code !== 'string') return false;
+        const normalized = code
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[đĐ]/g, 'd');
+        return /khong\s+co\s+hinh/i.test(normalized);
+    }
+
+    function getEffectiveTikzImage(payload) {
+        if (!payload || !payload.tikz_image) return '';
+        if (payload.tikz_no_image || isNoImageTikz(payload.tikz_latex)) return '';
+        return payload.tikz_image;
+    }
+
     async function insertTikzImageIntoQuill(editorElement, dataUrl, position = 'end') {
         if (!editorElement || !dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
             return false;
@@ -1547,7 +1566,7 @@
             editorElement.classList.remove('ql-blank');
         }
         const okText = (editorElement.textContent || '').trim().length > 0 || !wantsText;
-        if (okText) flashElementHighlight(editorElement, 'done', 2200);
+        if (okText) flashElementHighlight(editorElement, 'done', 3200);
         await nextFrames(1);
         await sleep(20);
         return okText;
@@ -1563,20 +1582,62 @@
         return rect.width > 5 && rect.height > 5;
     }
 
+    function resolveWrapperClickTarget(wrapperEl, childSelectors) {
+        if (!wrapperEl) return null;
+        for (const sel of childSelectors) {
+            const matches = wrapperEl.querySelectorAll(sel);
+            for (const el of matches) {
+                if (!el || !el.isConnected) continue;
+                try {
+                    const st = window.getComputedStyle(el);
+                    if (st && (st.display === 'none' || st.visibility === 'hidden')) continue;
+                } catch (_) {}
+                const r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+                if (r && r.width > 2 && r.height > 2) return el;
+            }
+        }
+        return wrapperEl;
+    }
+
     async function activateAndFindEditor(wrapperEl) {
         if (!wrapperEl) return null;
         let editor = wrapperEl.querySelector('.ql-editor');
         if (editor && isEditorInteractiveVisible(editor)) return editor;
 
-        const clickTarget = wrapperEl.querySelector('i[aria-label="icon: edit"], .display-html-wrapper, .content-display, svg, .quill') || wrapperEl;
+        const clickTarget = resolveWrapperClickTarget(wrapperEl, [
+            'i[aria-label="icon: edit"]',
+            '.display-html-wrapper',
+            '.content-display',
+            'svg',
+            '.quill'
+        ]);
         try { clickTarget.scrollIntoView({ behavior: 'instant', block: 'center' }); } catch (_) {}
-        await sleep(20);
+        // AutoFill V2 speed: editor already mounted (even if 0x0 hidden) -> one click + short settle, retrying wrapperEl if still collapsed
+        if (editor && editor.isConnected) {
+            simulateClick(clickTarget);
+            for (let i = 0; i < 6; i++) {
+                await sleep(25);
+                if (isEditorInteractiveVisible(editor)) break;
+            }
+            if (!isEditorInteractiveVisible(editor) && clickTarget !== wrapperEl) {
+                simulateClick(wrapperEl);
+                for (let i = 0; i < 4; i++) {
+                    await sleep(25);
+                    if (isEditorInteractiveVisible(editor)) break;
+                }
+            }
+            return wrapperEl.querySelector('.ql-editor') || editor;
+        }
+        await sleep(15);
         simulateClick(clickTarget);
         for (let i = 0; i < 36; i++) {
             editor = wrapperEl.querySelector('.ql-editor');
             if (editor && isEditorInteractiveVisible(editor)) {
                 await nextFrames(1);
                 return editor;
+            }
+            if (i === 12 && clickTarget !== wrapperEl) {
+                simulateClick(wrapperEl);
             }
             await sleep(40);
         }
@@ -1625,8 +1686,9 @@
         const scope = container || getActiveEditContainer();
         const typeCode = payload.typeCode;
         const cachedEditors = { debai: null, goiy: null, loigiai: null };
+        const tikzImage = getEffectiveTikzImage(payload);
 
-        if (payload.debai || (isFinalRun && payload.tikz_image)) {
+        if (payload.debai || (isFinalRun && tikzImage)) {
             showAutofillToast('Điền Đề bài...', 'run');
             const editor = await findEditorFor('debai', typeCode, scope);
             if (editor) {
@@ -1635,9 +1697,9 @@
                     await insertIntoQuill(editor, payload.debai, { imagePosition: 'end' });
                     await sleep(20);
                 }
-                if (isFinalRun && payload.tikz_image) {
+                if (isFinalRun && tikzImage) {
                     showAutofillToast('Chèn ảnh TikZ vào Đề bài...', 'run');
-                    await insertTikzImageIntoQuill(editor, payload.tikz_image, 'end');
+                    await insertTikzImageIntoQuill(editor, tikzImage, 'end');
                     if (payload.debai && (editor.textContent || '').trim().length === 0) {
                         await insertIntoQuill(editor, payload.debai, { imagePosition: 'end' });
                     }
@@ -1654,7 +1716,7 @@
                 await sleep(20);
             }
         }
-        if (payload.loigiai || (isFinalRun && payload.tikz_image)) {
+        if (payload.loigiai || (isFinalRun && tikzImage)) {
             showAutofillToast('Điền Lời giải...', 'run');
             const editor = await findEditorFor('loigiai', typeCode, scope);
             if (editor) {
@@ -1663,9 +1725,9 @@
                     await insertIntoQuill(editor, payload.loigiai, { imagePosition: 'start' });
                     await sleep(20);
                 }
-                if (isFinalRun && payload.tikz_image) {
+                if (isFinalRun && tikzImage) {
                     showAutofillToast('Chèn ảnh TikZ vào Lời giải...', 'run');
-                    await insertTikzImageIntoQuill(editor, payload.tikz_image, 'start');
+                    await insertTikzImageIntoQuill(editor, tikzImage, 'start');
                     if (payload.loigiai && (editor.textContent || '').trim().length === 0) {
                         await insertIntoQuill(editor, payload.loigiai, { imagePosition: 'start' });
                     }
@@ -1683,6 +1745,8 @@
     const OPTION_CARD_KW = ['đáp án', 'phương án', 'lựa chọn', 'câu trả lời', 'answer', 'choice'];
     const NON_OPTION_CARD_KW = ['gợi ý', 'lời giải', 'hướng dẫn', 'bình luận', 'thông tin', 'trạng thái', 'cấu hình', 'thiết lập', 'sử dụng', 'hint', 'solution', 'comment'];
     const OPTION_CONTENT_SEL = '.wrapper-quill, .ql-editor, .col-md-9.flex-item.p-r-15, div.text-input-wrapper, .display-html-wrapper, .content-display, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(.ant-select-search__field)';
+    const CHOICE_INPUT_SEL = 'input.ant-checkbox-input, input.ant-radio-input, input[type="checkbox"]:not(.tw-table-checkbox), input[type="radio"]';
+    const INLINE_TEXT_INPUT_SEL = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(.ant-select-search__field), textarea';
 
     function getCardTitleLower(card) {
         if (!card) return '';
@@ -1691,20 +1755,34 @@
         return (head ? head.textContent : '').trim().toLowerCase();
     }
 
+    function isInsideNonOptionCard(el) {
+        const card = el && el.closest ? el.closest('.ant-card') : null;
+        if (!card) return false;
+        const ht = getCardTitleLower(card);
+        return !!(ht && NON_OPTION_CARD_KW.some((k) => ht.includes(k)) && !OPTION_CARD_KW.some((k) => ht.includes(k)));
+    }
+
+    function sortElementsInDomOrder(els) {
+        const uniq = [];
+        for (const el of els) {
+            if (el && !uniq.includes(el)) uniq.push(el);
+        }
+        uniq.sort((a, b) => {
+            if (a === b) return 0;
+            const pos = a.compareDocumentPosition(b);
+            return (pos & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : ((pos & Node.DOCUMENT_POSITION_PRECEDING) ? 1 : 0);
+        });
+        return uniq;
+    }
+
     function isAnswerChoiceControlInput(inp) {
         if (!inp || !inp.isConnected || inp.disabled) return false;
-        if (inp.closest('.ant-table-selection, table.tw-table, .question-bank-search, .ant-comment-content, .hints, .solutions, .ant-radio-group-outline, .ant-checkbox-group, .ant-checkbox-disabled, .ant-radio-disabled, #lms-note-card, #mep-lms-hud, #mep-lms-autofill-toast')) {
+        if (inp.closest('.ant-table-selection, table.tw-table, .grid-editor, div.reactgrid, .question-bank-search, .ant-comment-content, .hints, .solutions, .ant-radio-group-outline, .ant-checkbox-group, .ant-checkbox-disabled, .ant-radio-disabled, #lms-note-card, #mep-lms-hud, #mep-lms-autofill-toast')) {
             return false;
         }
         const v = String(inp.value || '').trim().toLowerCase();
         if (v && NON_ANSWER_INPUT_VALS.has(v)) return false;
-        const card = inp.closest('.ant-card');
-        if (card) {
-            const ht = getCardTitleLower(card);
-            if (ht && NON_OPTION_CARD_KW.some((k) => ht.includes(k)) && !OPTION_CARD_KW.some((k) => ht.includes(k))) {
-                return false;
-            }
-        }
+        if (isInsideNonOptionCard(inp)) return false;
         return true;
     }
 
@@ -1713,7 +1791,7 @@
         const ownLabel = inp.closest('label');
         let cur = inp.parentElement;
         for (let depth = 0; depth < 6 && cur && cur !== boundary && cur !== document.body && cur !== document.documentElement; depth++) {
-            const ctrlCount = cur.querySelectorAll('input.ant-checkbox-input, input.ant-radio-input').length;
+            const ctrlCount = Array.from(cur.querySelectorAll(CHOICE_INPUT_SEL)).filter(isAnswerChoiceControlInput).length;
             if (ctrlCount > 1) break;
             if (ctrlCount === 1) {
                 const contents = cur.querySelectorAll(OPTION_CONTENT_SEL);
@@ -1736,21 +1814,17 @@
     }
 
     function findMultipleChoiceOptionWrappers(container) {
-        const cards = getInnermostCardsFirst(container, 'div.ant-card.ant-card-bordered.ant-card-small, div.ant-card-small, div.ant-card');
-
-        for (const card of cards) {
-            const ht = getCardTitleLower(card);
-            if (ht && OPTION_CARD_KW.some((kw) => ht.includes(kw))) {
-                const ws = Array.from(card.querySelectorAll('div.text-input-wrapper.cursor-pointer.d-flex, div.text-input-wrapper'))
-                    .filter((w) => !w.closest('.hints, .solutions, .ant-comment-content, .question-bank-search'));
-                if (ws.length >= 2) return ws.slice(0, 4);
-            }
-        }
-
+        const filterWrappers = (root, sel = 'div.text-input-wrapper.cursor-pointer.d-flex, div.text-input-wrapper', respectNonOptionCard = true) => {
+            return Array.from(root.querySelectorAll(sel)).filter((w) => {
+                if (w.closest('.hints, .solutions, .ant-comment-content, .question-bank-search')) return false;
+                if (respectNonOptionCard && isInsideNonOptionCard(w)) return false;
+                return true;
+            });
+        };
         const hasSingleRowControl = (w) => {
             let cur = w.parentElement;
-            for (let d = 0; d < 5 && cur && cur !== container; d++) {
-                const ctrls = Array.from(cur.querySelectorAll('input.ant-checkbox-input, input.ant-radio-input')).filter(isAnswerChoiceControlInput);
+            for (let d = 0; d < 6 && cur && cur !== container; d++) {
+                const ctrls = Array.from(cur.querySelectorAll(CHOICE_INPUT_SEL)).filter(isAnswerChoiceControlInput);
                 if (ctrls.length > 1) break;
                 if (ctrls.length === 1) return true;
                 cur = cur.parentElement;
@@ -1758,29 +1832,56 @@
             return false;
         };
 
+        const cards = getInnermostCardsFirst(container, 'div.ant-card.ant-card-bordered.ant-card-small, div.ant-card-small, div.ant-card');
+
+        // 1. Explicit option-titled cards: prefer full 4-option match (or combined across split option cards, e.g. 2+2)
+        const optCardAgg = [];
+        for (const card of cards) {
+            const ht = getCardTitleLower(card);
+            if (ht && OPTION_CARD_KW.some((kw) => ht.includes(kw))) {
+                const ws = filterWrappers(card, 'div.text-input-wrapper.cursor-pointer.d-flex, div.text-input-wrapper', false);
+                const paired = ws.filter(hasSingleRowControl);
+                if (paired.length >= 4) return paired.slice(0, 4);
+                if (ws.length >= 4) return ws.slice(0, 4);
+                optCardAgg.push(...ws);
+            }
+        }
+        const optCardCombined = sortElementsInDomOrder(optCardAgg);
+        if (optCardCombined.length >= 4) {
+            const combinedPaired = optCardCombined.filter(hasSingleRowControl);
+            return (combinedPaired.length >= 4 ? combinedPaired : optCardCombined).slice(0, 4);
+        }
+
+        // 2. Any card with 4 row-paired wrappers
         for (const card of cards) {
             const ht = getCardTitleLower(card);
             if (ht && NON_OPTION_CARD_KW.some((k) => ht.includes(k))) continue;
-            const ws = Array.from(card.querySelectorAll('div.text-input-wrapper.cursor-pointer.d-flex, div.text-input-wrapper'))
-                .filter((w) => !w.closest('.hints, .solutions, .ant-comment-content, .question-bank-search'));
+            const ws = filterWrappers(card);
             const paired = ws.filter(hasSingleRowControl);
             if (paired.length >= 4) return paired.slice(0, 4);
         }
 
+        // 3. Leaf small cards with 4 wrappers
         const leafSmallCards = cards.filter((c) => c.classList.contains('ant-card-small') && !c.querySelector('.ant-card-small'));
         for (const card of leafSmallCards) {
             const ht = getCardTitleLower(card);
             if (ht && NON_OPTION_CARD_KW.some((k) => ht.includes(k))) continue;
-            const ws = Array.from(card.querySelectorAll('div.text-input-wrapper.cursor-pointer.d-flex, div.text-input-wrapper'))
-                .filter((w) => !w.closest('.hints, .solutions, .ant-comment-content, .question-bank-search'));
+            const ws = filterWrappers(card);
             if (ws.length >= 4) return ws.slice(0, 4);
         }
 
-        const fallback = Array.from(container.querySelectorAll('div.text-input-wrapper.cursor-pointer.d-flex'))
-            .filter((w) => !w.closest('.hints, .solutions, .ant-comment-content, .question-bank-search'));
-        const withChoice = fallback.filter(hasSingleRowControl);
+        // 4. Container-wide search (supports cardless Tailwind forms and plain .text-input-wrapper)
+        const allValid = filterWrappers(container);
+        const withChoice = allValid.filter(hasSingleRowControl);
         if (withChoice.length >= 4) return withChoice.slice(0, 4);
-        return fallback;
+
+        const strictCursor = allValid.filter((w) => w.matches('div.text-input-wrapper.cursor-pointer.d-flex'));
+        if (strictCursor.length >= 4) return strictCursor.slice(0, 4);
+
+        // 5. Partial fallback only if no 4-option wrapper group exists anywhere
+        if (optCardCombined.length > 0) return optCardCombined;
+        if (withChoice.length > 0) return withChoice;
+        return strictCursor;
     }
 
     function findMultipleChoiceAnswerInputs(container) {
@@ -1793,7 +1894,7 @@
         for (const card of cards) {
             const ht = getCardTitleLower(card);
             if (ht && OPTION_CARD_KW.some((kw) => ht.includes(kw))) {
-                const rawInps = Array.from(card.querySelectorAll('input.ant-checkbox-input, input.ant-radio-input')).filter(isAnswerChoiceControlInput);
+                const rawInps = Array.from(card.querySelectorAll(CHOICE_INPUT_SEL)).filter(isAnswerChoiceControlInput);
                 const paired = rawInps.map((inp) => findSingleControlOptionRow(inp, card)).filter(Boolean);
                 if (paired.length >= 4) return paired.slice(0, 4).map((p) => p.inp);
                 if (rawInps.length >= 4) return rawInps.slice(-4);
@@ -1801,7 +1902,7 @@
         }
 
         // 2. Strict row-paired inputs (checkbox/radio + option editor/content in same single-control row)
-        const allPaired = Array.from(formScope.querySelectorAll('input.ant-checkbox-input, input.ant-radio-input'))
+        const allPaired = Array.from(formScope.querySelectorAll(CHOICE_INPUT_SEL))
             .filter(isAnswerChoiceControlInput)
             .map((inp) => findSingleControlOptionRow(inp, formScope))
             .filter(Boolean);
@@ -1814,7 +1915,7 @@
         formScope.querySelectorAll('.col-md-9.flex-item.p-r-15').forEach((opt) => {
             const row = opt.closest('.row, .d-flex, [class*="flex"], .mc-option-row') || opt.parentElement;
             if (!row) return;
-            const rowInps = Array.from(row.querySelectorAll('input.ant-checkbox-input, input.ant-radio-input')).filter(isAnswerChoiceControlInput);
+            const rowInps = Array.from(row.querySelectorAll(CHOICE_INPUT_SEL)).filter(isAnswerChoiceControlInput);
             if (rowInps.length >= 1 && !byRow.includes(rowInps[0])) byRow.push(rowInps[0]);
         });
         if (byRow.length >= 4) return byRow.slice(0, 4);
@@ -1826,79 +1927,209 @@
             const card = body.closest('.ant-card');
             const ht = getCardTitleLower(card);
             if (ht && NON_OPTION_CARD_KW.some((k) => ht.includes(k))) continue;
-            const inps = Array.from(body.querySelectorAll('input.ant-checkbox-input, input.ant-radio-input')).filter(isAnswerChoiceControlInput);
+            const inps = Array.from(body.querySelectorAll(CHOICE_INPUT_SEL)).filter(isAnswerChoiceControlInput);
             if (inps.length >= 4) return inps.slice(-4);
         }
 
         // 5. AutoFillTool_v2 last-resort fallback: ALWAYS slice(-4), never slice(0, 4)
-        const allInputs = Array.from(formScope.querySelectorAll('input.ant-checkbox-input, input.ant-radio-input')).filter(isAnswerChoiceControlInput);
+        const allInputs = Array.from(formScope.querySelectorAll(CHOICE_INPUT_SEL)).filter(isAnswerChoiceControlInput);
         return allInputs.length > 4 ? allInputs.slice(-4) : allInputs;
+    }
+
+    function resolveMcPairedOptionRows(container) {
+        const ansInps = findMultipleChoiceAnswerInputs(container);
+        return ansInps.map((inp) => findSingleControlOptionRow(inp, container)).filter(Boolean);
+    }
+
+    function resolveMcInlineSlots(container, skipSlots = null) {
+        const wrappers = findMultipleChoiceOptionWrappers(container);
+        const paired = resolveMcPairedOptionRows(container);
+        const slots = [];
+
+        if (wrappers.length >= 4) {
+            for (let i = 0; i < 4; i++) {
+                slots.push({ wrapper: wrappers[i], directInput: null });
+            }
+        } else if (paired.length >= 4) {
+            for (let i = 0; i < 4; i++) {
+                const row = paired[i].row;
+                if (row.querySelector('.wrapper-quill, .ql-editor') && !row.querySelector('div.text-input-wrapper')) {
+                    slots.push({ wrapper: null, directInput: null, isQuillRow: true });
+                    continue;
+                }
+                const w = row.querySelector('div.text-input-wrapper.cursor-pointer.d-flex, div.text-input-wrapper');
+                if (w) {
+                    slots.push({ wrapper: w, directInput: null });
+                } else {
+                    const txtEl = row.querySelector(INLINE_TEXT_INPUT_SEL);
+                    slots.push(txtEl ? { wrapper: row, directInput: txtEl } : { wrapper: row, directInput: null });
+                }
+            }
+        } else {
+            wrappers.forEach((w) => slots.push({ wrapper: w, directInput: null }));
+            for (const p of paired) {
+                if (slots.length >= 4) break;
+                const alreadyCovered = wrappers.some((w) => p.row.contains(w) || w.contains(p.row));
+                if (alreadyCovered) continue;
+                const w = p.row.querySelector('div.text-input-wrapper.cursor-pointer.d-flex, div.text-input-wrapper');
+                if (w) slots.push({ wrapper: w, directInput: null });
+                else {
+                    const txtEl = p.row.querySelector(INLINE_TEXT_INPUT_SEL);
+                    if (txtEl) slots.push({ wrapper: p.row, directInput: txtEl });
+                }
+            }
+        }
+
+        if (Array.isArray(skipSlots)) {
+            return slots.map((s, idx) => (skipSlots[idx] ? { wrapper: null, directInput: null, skipped: true } : s));
+        }
+        return slots;
+    }
+
+    function findIsolatedSearchArea(wrapper, allSlotWrappers) {
+        if (!wrapper) return document;
+        const others = allSlotWrappers.filter((w) => w && w !== wrapper);
+        const candidates = [
+            wrapper.closest('.ant-form-item-control'),
+            wrapper.closest('.ant-form-item-control-wrapper'),
+            wrapper.closest('.mc-option-row'),
+            wrapper.parentElement
+        ];
+        for (const cand of candidates) {
+            if (cand && !others.some((o) => cand.contains(o))) {
+                return cand;
+            }
+        }
+        return wrapper;
+    }
+
+    function findSafeOutsideCommitTarget(container, preferredRoot = null) {
+        const modalContent = container && container !== document && container.closest
+            ? container.closest('.ant-modal-content')
+            : null;
+        const candidates = [
+            preferredRoot && preferredRoot.querySelector && preferredRoot.querySelector('.rg-pane-top .rg-header-cell, .rg-pane-top'),
+            container && container !== document && container.querySelector && container.querySelector('.ant-card-head-title, .ant-card-head, .ant-form-item-label > label, .ant-form-item-label'),
+            modalContent && modalContent.querySelector('.ant-modal-title, .ant-modal-header')
+        ];
+        for (const cand of candidates) {
+            if (cand && isElementVisible(cand) && !cand.closest('.rg-celleditor, button, a, input, textarea, .wrapper-quill, .ql-editor, .text-input-wrapper')) {
+                return cand;
+            }
+        }
+        return null;
+    }
+
+    function clickSafeOutsideCommitTarget(container, preferredRoot = null) {
+        const safeTarget = findSafeOutsideCommitTarget(container, preferredRoot);
+        if (safeTarget) {
+            simulateClick(safeTarget);
+        } else if (container && container !== document) {
+            dispatchPointerClickAtCorner(container);
+        }
     }
 
     async function fillMultipleChoiceOptions(options, container) {
         const optionContainers = container.querySelectorAll('.col-md-9.flex-item.p-r-15');
+        const filledSlots = [false, false, false, false];
         let filledCount = 0;
+
         if (optionContainers.length >= 4) {
             showAutofillToast('Điền 4 phương án (Quill)...', 'run');
             for (let i = 0; i < Math.min(4, options.length); i++) {
                 if (!options[i]) continue;
-                const qWrap = optionContainers[i].querySelector('.wrapper-quill') || optionContainers[i];
+                const oc = optionContainers[i];
+                // Skip inline text-input containers so text-input handler owns them without 1.4s editor timeout
+                if (oc.querySelector('div.text-input-wrapper') && !oc.querySelector('.wrapper-quill, .ql-editor')) {
+                    continue;
+                }
+                const qWrap = oc.querySelector('.wrapper-quill') || oc;
                 flashElementHighlight(qWrap, 'active', 2400);
-                const editor = await activateAndFindEditor(qWrap) || optionContainers[i].querySelector('.ql-editor');
+                const editor = await activateAndFindEditor(qWrap) || oc.querySelector('.ql-editor');
                 if (editor) {
                     await insertIntoQuill(editor, options[i]);
                     flashElementHighlight(qWrap, 'done', 2200);
+                    filledSlots[i] = true;
                     filledCount++;
                     await sleep(25);
                 }
             }
         }
+
+        // Strategy 2: Row-paired .wrapper-quill / .ql-editor (supports cardless Tailwind layouts without .col-md-9)
+        if (filledCount < 4) {
+            const paired = resolveMcPairedOptionRows(container);
+            if (paired.length >= 4) {
+                for (let i = 0; i < Math.min(4, options.length); i++) {
+                    if (filledSlots[i] || !options[i]) continue;
+                    const row = paired[i].row;
+                    if (row.querySelector('div.text-input-wrapper') && !row.querySelector('.wrapper-quill, .ql-editor')) {
+                        continue;
+                    }
+                    const qWrap = row.querySelector('.wrapper-quill');
+                    const rawEd = row.querySelector('.ql-editor');
+                    if (!qWrap && !rawEd) continue;
+                    flashElementHighlight(qWrap || rawEd, 'active', 2400);
+                    const editor = qWrap ? (await activateAndFindEditor(qWrap) || rawEd) : rawEd;
+                    if (editor) {
+                        await insertIntoQuill(editor, options[i]);
+                        flashElementHighlight(qWrap || editor, 'done', 2200);
+                        filledSlots[i] = true;
+                        filledCount++;
+                        await sleep(25);
+                    }
+                }
+            }
+        }
+
+        // Strategy 3: Legacy positional .ql-editor index 1..4 fallback (only when NO text-input option controls exist)
         const allEditors = container.querySelectorAll('.ql-editor');
-        if (filledCount === 0 && allEditors.length >= 7) {
+        const hasInlineWrappers = findMultipleChoiceOptionWrappers(container).length > 0;
+        const hasInlineInputs = resolveMcPairedOptionRows(container).some((p) => !!p.row.querySelector(INLINE_TEXT_INPUT_SEL));
+        if (filledCount === 0 && !hasInlineWrappers && !hasInlineInputs && allEditors.length >= 7) {
             showAutofillToast('Điền 4 phương án (Quill)...', 'run');
             for (let i = 0; i < Math.min(4, options.length); i++) {
-                if (allEditors[1 + i] && options[i]) {
-                    await insertIntoQuill(allEditors[1 + i], options[i]);
+                const baseEd = allEditors[1 + i];
+                if (baseEd && options[i]) {
+                    const qWrap = baseEd.closest('.wrapper-quill');
+                    const ed = qWrap ? (await activateAndFindEditor(qWrap) || baseEd) : baseEd;
+                    await insertIntoQuill(ed, options[i]);
+                    filledSlots[i] = true;
                     filledCount++;
                     await sleep(25);
                 }
             }
         }
-        return filledCount;
+        return { count: filledCount, slots: filledSlots };
     }
 
-    async function fillMultipleChoiceOptionsTextInput(options, container, quillFilledCount = 0) {
-        if (quillFilledCount >= 4) return 0;
-        let wrappers = findMultipleChoiceOptionWrappers(container);
-        let directInputs = [];
-        if (wrappers.length < 1) {
-            const ansInps = findMultipleChoiceAnswerInputs(container);
-            const paired = ansInps.map((inp) => findSingleControlOptionRow(inp, container)).filter(Boolean);
-            for (const p of paired) {
-                const txtEl = p.row.querySelector('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(.ant-select-search__field), textarea');
-                if (txtEl) directInputs.push({ wrapper: p.row, input: txtEl });
-            }
-            if (directInputs.length < 1) return 0;
-        }
+    async function fillMultipleChoiceOptionsTextInput(options, container, quillState = 0) {
+        const quillCount = (quillState && typeof quillState === 'object') ? Number(quillState.count || 0) : Number(quillState || 0);
+        const quillSlots = (quillState && typeof quillState === 'object' && Array.isArray(quillState.slots)) ? quillState.slots : null;
+        if (quillCount >= 4) return 0;
 
-        const totalTarget = wrappers.length >= 1 ? Math.min(4, wrappers.length, options.length) : Math.min(4, directInputs.length, options.length);
+        const slots = resolveMcInlineSlots(container, quillSlots);
+        const allWrappers = slots.map((s) => s.wrapper).filter(Boolean);
+        if (allWrappers.length === 0) return 0;
+
+        const totalTarget = Math.min(4, slots.length, options.length);
         let filledCount = 0;
         for (let i = 0; i < totalTarget; i++) {
-            if (!options[i]) continue;
+            const slot = slots[i];
+            if (!options[i] || !slot || slot.skipped || slot.isQuillRow || !slot.wrapper) continue;
             showAutofillToast(`Điền phương án ${i + 1}/4...`, 'run');
-            const wrapper = wrappers.length >= 1 ? wrappers[i] : directInputs[i].wrapper;
+            const wrapper = slot.wrapper;
             flashElementHighlight(wrapper, 'active', 2400);
-            const searchArea = wrapper.closest('.ant-form-item-control') || wrapper.closest('.ant-form-item-control-wrapper') || wrapper.parentElement || wrapper;
-            const inputSel = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea';
-            let input = wrappers.length >= 1 ? searchArea.querySelector(inputSel) : directInputs[i].input;
+            const searchArea = slot.directInput ? wrapper : findIsolatedSearchArea(wrapper, allWrappers);
+            let input = slot.directInput || searchArea.querySelector(INLINE_TEXT_INPUT_SEL);
+
             if (!input) {
-                const clickTarget = wrapper.querySelector('div.display-html-wrapper, .content-display') || wrapper;
-                try { clickTarget.scrollIntoView({ behavior: 'instant', block: 'nearest' }); } catch (_) {}
+                try { wrapper.scrollIntoView({ behavior: 'instant', block: 'center' }); } catch (_) {}
+                const clickTarget = resolveWrapperClickTarget(wrapper, ['div.display-html-wrapper', '.content-display']);
                 simulateClick(clickTarget);
-                try { clickTarget.click(); } catch (_) {}
                 await sleep(35);
                 for (let attempt = 0; attempt < 16; attempt++) {
-                    input = searchArea.querySelector(inputSel);
+                    input = searchArea.querySelector(INLINE_TEXT_INPUT_SEL);
                     if (!input) {
                         const focused = document.activeElement;
                         if (focused && searchArea.contains(focused) && (focused.tagName === 'INPUT' || focused.tagName === 'TEXTAREA') && focused.type !== 'checkbox' && focused.type !== 'radio' && focused.type !== 'hidden') {
@@ -1906,6 +2137,10 @@
                         }
                     }
                     if (input) break;
+                    if (attempt === 7) {
+                        try { clickTarget.click(); } catch (_) {}
+                        if (clickTarget !== wrapper) simulateClick(wrapper);
+                    }
                     await sleep(25);
                 }
             }
@@ -1914,8 +2149,10 @@
             if (input) {
                 setInlineEditValue(input, options[i]);
                 await sleep(35);
-                input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
-                input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+                const enterOpts = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true };
+                input.dispatchEvent(new KeyboardEvent('keydown', enterOpts));
+                input.dispatchEvent(new KeyboardEvent('keypress', enterOpts));
+                input.dispatchEvent(new KeyboardEvent('keyup', enterOpts));
                 for (let w = 0; w < 6 && input.isConnected && document.activeElement === input; w++) {
                     await sleep(25);
                 }
@@ -1956,10 +2193,9 @@
                 clearElementHighlight(wrapper);
             }
 
-            if (wrappers.length >= 1 && searchArea.querySelector(inputSel)) {
-                const outsideEl = container.querySelector('.ant-card-head, .ant-modal-header, .wrapper-quill') || document.body;
-                try { outsideEl.click(); } catch (_) {}
-                await sleep(25);
+            if (!slot.directInput && searchArea.querySelector(INLINE_TEXT_INPUT_SEL)) {
+                clickSafeOutsideCommitTarget(container, null);
+                await sleep(30);
             }
         }
         return filledCount;
@@ -2076,14 +2312,67 @@
     }
 
     function getTrueFalseDataCells(gridScope) {
-        let dataCells = Array.from(gridScope.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="0"], div.reactgrid div[data-cell-colidx="0"]'));
-        if (dataCells.length > 4) {
+        let dataCells = Array.from(gridScope.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="0"]'));
+        if (dataCells.length === 0) {
+            dataCells = Array.from(gridScope.querySelectorAll('div.reactgrid div[data-cell-colidx="0"]'));
+        }
+        const col1Radios = Array.from(gridScope.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="1"] input, div.reactgrid div[data-cell-colidx="1"] input'));
+        const radioRowIdxs = new Set(
+            col1Radios
+                .map((inp) => inp.closest('[data-cell-rowidx]')?.getAttribute('data-cell-rowidx'))
+                .filter((v) => v !== null && v !== undefined && v !== '')
+        );
+        if (radioRowIdxs.size > 0) {
+            const matched = dataCells.filter((c) => radioRowIdxs.has(c.getAttribute('data-cell-rowidx')));
+            if (matched.length >= radioRowIdxs.size) {
+                return matched;
+            }
+        }
+        if (dataCells.length > 1) {
+            const radioRows = col1Radios.length;
             const firstTxt = (dataCells[0].textContent || '').trim().toLowerCase();
-            if (firstTxt.includes('khẳng định') || firstTxt === '' || firstTxt.includes('nội dung')) {
+            const isHeaderTxt = firstTxt === 'khẳng định' || firstTxt === 'nội dung' || firstTxt === 'mệnh đề' || firstTxt === 'phát biểu' || dataCells[0].classList.contains('rg-header-cell');
+            if ((radioRows > 0 && dataCells.length > radioRows) || isHeaderTxt || (dataCells.length > 4 && (firstTxt.includes('khẳng định') || firstTxt === '' || firstTxt.includes('nội dung')))) {
                 dataCells = dataCells.slice(1);
             }
         }
         return dataCells;
+    }
+
+    function dispatchPointerClickAtCorner(el) {
+        if (!el || !el.getBoundingClientRect) return;
+        const r = el.getBoundingClientRect();
+        const x = Math.round(r.left + Math.min(8, Math.max(2, r.width * 0.1)));
+        const y = Math.round(r.top + Math.min(8, Math.max(2, r.height * 0.1)));
+        const init = { bubbles: true, cancelable: true, clientX: x, clientY: y, screenX: x, screenY: y, button: 0, buttons: 1, view: window };
+        try { el.dispatchEvent(new PointerEvent('pointerdown', { ...init, pointerId: 1, pointerType: 'mouse' })); } catch (_) {}
+        el.dispatchEvent(new MouseEvent('mousedown', { ...init, detail: 1 }));
+        try { el.dispatchEvent(new PointerEvent('pointerup', { ...init, pointerId: 1, pointerType: 'mouse' })); } catch (_) {}
+        el.dispatchEvent(new MouseEvent('mouseup', { ...init, detail: 1 }));
+        el.dispatchEvent(new MouseEvent('click', { ...init, detail: 1 }));
+    }
+
+    async function commitActiveGridEditor(findCellEditor, targetContainer, container, editInput) {
+        if (editInput && editInput.isConnected) {
+            const enterOpts = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true, composed: true, view: window };
+            editInput.dispatchEvent(new KeyboardEvent('keydown', enterOpts));
+            editInput.dispatchEvent(new KeyboardEvent('keypress', enterOpts));
+            editInput.dispatchEvent(new KeyboardEvent('keyup', enterOpts));
+            for (let c = 0; c < 10 && findCellEditor(); c++) {
+                await sleep(25);
+            }
+        }
+        if (findCellEditor()) {
+            clickSafeOutsideCommitTarget(container, targetContainer);
+            for (let c = 0; c < 10 && findCellEditor(); c++) {
+                await sleep(25);
+            }
+        }
+        if (findCellEditor()) {
+            try { if (editInput && editInput.isConnected) editInput.blur(); } catch (_) {}
+            if (container && container !== document) dispatchPointerClickAtCorner(container);
+            await sleep(40);
+        }
     }
 
     async function fillTrueFalseAssertions(options, container) {
@@ -2091,11 +2380,16 @@
         const dataCells = getTrueFalseDataCells(targetContainer);
         const findCellEditor = () => targetContainer.querySelector('div.rg-celleditor.rg-text-celleditor input, div.rg-celleditor input')
             || document.querySelector('div.rg-celleditor.rg-text-celleditor input, div.rg-celleditor input');
-        for (let i = 0; i < Math.min(4, dataCells.length, options.length); i++) {
+        const targetCount = Math.min(4, dataCells.length, options.length);
+        for (let i = 0; i < targetCount; i++) {
             if (!options[i]) continue;
-            showAutofillToast(`Điền khẳng định ${i + 1}/4...`, 'run');
+            if (findCellEditor()) {
+                await commitActiveGridEditor(findCellEditor, targetContainer, container, findCellEditor());
+            }
+            showAutofillToast(`Điền khẳng định ${i + 1}/${targetCount}...`, 'run');
             flashElementHighlight(dataCells[i], 'active', 2400);
-            try { dataCells[i].scrollIntoView({ behavior: 'instant', block: 'nearest' }); } catch (_) {}
+            try { dataCells[i].scrollIntoView({ behavior: 'instant', block: 'center' }); } catch (_) {}
+            await nextFrames(1);
             simulateDoubleClick(dataCells[i]);
             await sleep(35);
             let editInput = findCellEditor();
@@ -2103,37 +2397,43 @@
                 await sleep(25);
                 editInput = findCellEditor();
             }
+            if (!editInput) {
+                simulateDoubleClick(dataCells[i]);
+                await sleep(45);
+                for (let t = 0; t < 12 && !editInput; t++) {
+                    await sleep(25);
+                    editInput = findCellEditor();
+                }
+            }
             if (editInput) {
                 setInlineEditValue(editInput, options[i]);
-                await sleep(35);
-                editInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
-                editInput.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
-                for (let c = 0; c < 12 && findCellEditor(); c++) {
-                    await sleep(25);
-                }
+                await sleep(40);
+                await commitActiveGridEditor(findCellEditor, targetContainer, container, editInput);
                 flashElementHighlight(dataCells[i], 'done', 2200);
-                await sleep(20);
+                await sleep(25);
             } else {
                 clearElementHighlight(dataCells[i]);
-                try { document.body.click(); } catch (_) {}
-                await sleep(35);
             }
         }
-        const outsideEl = (container && container !== document ? container.querySelector('.ant-card-head, .wrapper-quill') : null) || document.body;
-        try { outsideEl.click(); } catch (_) {}
-        await sleep(30);
+        clickSafeOutsideCommitTarget(container, targetContainer);
+        await sleep(40);
     }
 
     async function tickTrueFalseAnswers(correctAnswers, container) {
-        if (!Array.isArray(correctAnswers) || correctAnswers.length !== 4 || !container) return;
+        if (!Array.isArray(correctAnswers) || correctAnswers.length < 2 || correctAnswers.length > 4 || !container) return;
         showAutofillToast('Tích đáp án Đúng/Sai...', 'run');
         const gridScope = getActiveFormGridScope(container);
-        const trueInputs = Array.from(gridScope.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="1"] input, div.reactgrid div[data-cell-colidx="1"] input'));
-        const falseInputs = Array.from(gridScope.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="2"] input, div.reactgrid div[data-cell-colidx="2"] input'));
-        if (trueInputs.length >= 4 && falseInputs.length >= 4) {
-            const trs = trueInputs.slice(-4);
-            const fls = falseInputs.slice(-4);
-            for (let i = 0; i < 4; i++) {
+        let trueInputs = Array.from(gridScope.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="1"] input'));
+        let falseInputs = Array.from(gridScope.querySelectorAll('div.rg-pane-center-middle div[data-cell-colidx="2"] input'));
+        if (trueInputs.length === 0 || falseInputs.length === 0) {
+            trueInputs = Array.from(gridScope.querySelectorAll('div.reactgrid div[data-cell-colidx="1"] input'));
+            falseInputs = Array.from(gridScope.querySelectorAll('div.reactgrid div[data-cell-colidx="2"] input'));
+        }
+        const ansCount = correctAnswers.length;
+        if (trueInputs.length >= ansCount && falseInputs.length >= ansCount) {
+            const trs = trueInputs.length > ansCount ? trueInputs.slice(0, ansCount) : trueInputs;
+            const fls = falseInputs.length > ansCount ? falseInputs.slice(0, ansCount) : falseInputs;
+            for (let i = 0; i < ansCount; i++) {
                 const target = correctAnswers[i] ? trs[i] : fls[i];
                 if (target) {
                     const cellWrap = target.closest('[data-cell-colidx]') || target.closest('label') || target;
@@ -2159,8 +2459,8 @@
                 radioGroups[r.name].push(r);
             }
         });
-        const relevant = Object.keys(radioGroups).filter((n) => radioGroups[n].length === 2).slice(-4);
-        for (let i = 0; i < Math.min(4, relevant.length); i++) {
+        const relevant = Object.keys(radioGroups).filter((n) => radioGroups[n].length === 2).slice(0, ansCount);
+        for (let i = 0; i < Math.min(ansCount, relevant.length); i++) {
             const pair = radioGroups[relevant[i]];
             const target = pair && pair[correctAnswers[i] ? 0 : 1];
             if (target) {
@@ -2203,10 +2503,11 @@
     async function verifyFieldsFilledBeforeSave(payload, scopeContainer = null, cachedEditors = null) {
         const container = scopeContainer || getActiveEditContainer();
         const typeCode = payload.typeCode;
+        const tikzImage = getEffectiveTikzImage(payload);
         const checks = [
-            { field: 'debai', requiredText: !!payload.debai, requiredImg: !!payload.tikz_image },
+            { field: 'debai', requiredText: !!payload.debai, requiredImg: !!tikzImage },
             { field: 'goiy', requiredText: !!payload.goiy, requiredImg: false },
-            { field: 'loigiai', requiredText: !!payload.loigiai, requiredImg: !!payload.tikz_image }
+            { field: 'loigiai', requiredText: !!payload.loigiai, requiredImg: !!tikzImage }
         ];
         for (const c of checks) {
             if (!c.requiredText && !c.requiredImg) continue;
@@ -2226,8 +2527,8 @@
                 imgs = Array.from(ed.querySelectorAll('img'));
             }
             if (c.requiredImg) {
-                if (imgs.length === 0 && payload.tikz_image) {
-                    await insertTikzImageIntoQuill(ed, payload.tikz_image, imgPos);
+                if (imgs.length === 0 && tikzImage) {
+                    await insertTikzImageIntoQuill(ed, tikzImage, imgPos);
                     await sleep(30);
                     if (c.requiredText && (ed.textContent || '').trim().length === 0 && payload[c.field]) {
                         await insertIntoQuill(ed, payload[c.field], { imagePosition: imgPos });
@@ -2256,26 +2557,36 @@
             }
         }
 
-        const hasOptions = Array.isArray(payload.options) && payload.options.length === 4;
-        if (typeCode === 'TRAC_NGHIEM' && hasOptions) {
+        const hasMcOptions = Array.isArray(payload.options) && payload.options.length === 4;
+        const hasTfOptions = Array.isArray(payload.options) && payload.options.length >= 2 && payload.options.length <= 4;
+        if (typeCode === 'TRAC_NGHIEM' && hasMcOptions) {
             const qOpts = container.querySelectorAll('.col-md-9.flex-item.p-r-15');
-            const wOpts = findMultipleChoiceOptionWrappers(container);
+            const pairedRows = resolveMcPairedOptionRows(container);
+            const inlineSlots = resolveMcInlineSlots(container, null);
+            const slotIsFilled = (el) => {
+                if (!el) return false;
+                if ((el.textContent || '').trim()) return true;
+                const inpEl = el.querySelector(INLINE_TEXT_INPUT_SEL);
+                return !!(inpEl && (inpEl.value || '').trim());
+            };
             let needOptRetry = false;
             if (qOpts.length >= 4) {
                 for (let i = 0; i < 4; i++) {
-                    if (payload.options[i] && !(qOpts[i].textContent || '').trim()) { needOptRetry = true; break; }
+                    if (payload.options[i] && !slotIsFilled(qOpts[i])) { needOptRetry = true; break; }
                 }
-            } else if (wOpts.length >= 4) {
+            } else if (inlineSlots.filter((s) => s.wrapper || s.isQuillRow).length >= 4) {
                 for (let i = 0; i < 4; i++) {
-                    const rawDomTxt = (wOpts[i].textContent || '').trim();
-                    const inpVal = (wOpts[i].querySelector('input, textarea')?.value || '').trim();
-                    if (payload.options[i] && !rawDomTxt && !inpVal) { needOptRetry = true; break; }
+                    if (!payload.options[i]) continue;
+                    const s = inlineSlots[i];
+                    const targetEl = (s && s.directInput) ? s.directInput : (s && s.wrapper ? s.wrapper : (pairedRows[i] && pairedRows[i].row));
+                    const filled = (s && s.directInput) ? !!(s.directInput.value || '').trim() : slotIsFilled(targetEl);
+                    if (!filled) { needOptRetry = true; break; }
                 }
             }
             if (needOptRetry) {
                 const qf = await fillMultipleChoiceOptions(payload.options, container);
                 await fillMultipleChoiceOptionsTextInput(payload.options, container, qf);
-                await sleep(30);
+                await sleep(35);
             }
             if (payload.correct_answer) {
                 const ansInps = findMultipleChoiceAnswerInputs(container);
@@ -2288,17 +2599,25 @@
                     }
                 }
             }
-        } else if (typeCode === 'DUNG_SAI' && hasOptions) {
-            const gridScope = getActiveFormGridScope(container);
-            const cells = getTrueFalseDataCells(gridScope);
-            if (cells.length >= 4) {
-                const emptyCell = [0, 1, 2, 3].some((i) => payload.options[i] && !(cells[i].textContent || '').trim());
-                if (emptyCell) {
-                    await fillTrueFalseAssertions(payload.options, container);
-                    await sleep(30);
+        } else if (typeCode === 'DUNG_SAI') {
+            if (hasTfOptions) {
+                const gridScope = getActiveFormGridScope(container);
+                const cells = getTrueFalseDataCells(gridScope);
+                const tfCount = Math.min(cells.length, payload.options.length);
+                if (tfCount > 0) {
+                    const normTxt = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+                    const needCellRetry = payload.options.slice(0, tfCount).some((opt, i) => {
+                        if (!opt) return false;
+                        const cellTxt = normTxt(cells[i].textContent);
+                        return !cellTxt || cellTxt !== normTxt(opt);
+                    });
+                    if (needCellRetry) {
+                        await fillTrueFalseAssertions(payload.options, container);
+                        await sleep(30);
+                    }
                 }
             }
-            if (Array.isArray(payload.correct_answer) && payload.correct_answer.length === 4) {
+            if (Array.isArray(payload.correct_answer) && payload.correct_answer.length >= 2 && payload.correct_answer.length <= 4) {
                 await tickTrueFalseAnswers(payload.correct_answer, container);
             }
         }
@@ -2306,16 +2625,17 @@
 
     async function autoFillAll(payload, isFinalRun) {
         const typeCode = payload.typeCode;
-        const hasOptions = Array.isArray(payload.options) && payload.options.length === 4;
+        const hasMcOptions = Array.isArray(payload.options) && payload.options.length === 4;
+        const hasTfOptions = Array.isArray(payload.options) && payload.options.length >= 2 && payload.options.length <= 4;
         const container = getActiveEditContainer();
 
         const cachedEditors = await fillMainFields(payload, isFinalRun, container);
-        if (typeCode === 'TRAC_NGHIEM' && hasOptions) {
+        if (typeCode === 'TRAC_NGHIEM' && hasMcOptions) {
             const qFilled = await fillMultipleChoiceOptions(payload.options, container);
             await fillMultipleChoiceOptionsTextInput(payload.options, container, qFilled);
             if (payload.correct_answer) await tickMultipleChoiceAnswer(payload.correct_answer, container, payload.options);
-        } else if (typeCode === 'DUNG_SAI' && hasOptions) {
-            await fillTrueFalseAssertions(payload.options, container);
+        } else if (typeCode === 'DUNG_SAI') {
+            if (hasTfOptions) await fillTrueFalseAssertions(payload.options, container);
             if (payload.correct_answer) await tickTrueFalseAnswers(payload.correct_answer, container);
         }
 
@@ -2604,10 +2924,13 @@
         version: BRIDGE_VERSION,
         run: (payload, autoSubmit = true) => autoFillAll(payload || {}, autoSubmit !== false)
     };
-    window.addEventListener('mep-autofill-v2-trigger', (ev) => {
-        const detail = (ev && ev.detail) || {};
-        const payload = detail.payload || detail;
-        if (!payload || !payload.typeCode) return;
-        autoFillAll(payload, detail.autoSubmit !== false).catch(() => {});
-    });
+    if (!window.__MEP_AUTOFILL_TRIGGER_BOUND__) {
+        window.__MEP_AUTOFILL_TRIGGER_BOUND__ = true;
+        window.addEventListener('mep-autofill-v2-trigger', (ev) => {
+            const detail = (ev && ev.detail) || {};
+            const payload = detail.payload || detail;
+            if (!payload || !payload.typeCode) return;
+            autoFillAll(payload, detail.autoSubmit !== false).catch(() => {});
+        });
+    }
 })();

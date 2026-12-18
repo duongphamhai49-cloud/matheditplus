@@ -2,7 +2,8 @@
 
 const DEFAULT_WS_URL = 'ws://127.0.0.1:5055/ws';
 const KEEPALIVE_ALARM = 'mep_ws_keepalive';
-const EXPECTED_BRIDGE_VERSION = '20261206_v12';
+const EXPECTED_BRIDGE_VERSION = '20261206_v13';
+const EXPECTED_LMS_BRIDGE_VERSION = '20261209_v16';
 const DEFAULT_DISCORD_WEBHOOK_URL = '';
 
 let wsUrl = DEFAULT_WS_URL;
@@ -242,7 +243,7 @@ async function ensureLmsBridge(tabId) {
         target: { tabId },
         world: 'MAIN',
         func: (ver) => !!(window.__MEP_LMS_VERSION__ === ver && window.__MEP_LMS_API),
-        args: [EXPECTED_BRIDGE_VERSION]
+        args: [EXPECTED_LMS_BRIDGE_VERSION]
     });
     if (!upToDate) {
         await chrome.scripting.executeScript({

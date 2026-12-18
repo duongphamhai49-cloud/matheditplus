@@ -63,6 +63,15 @@
         return raw.trim();
     }
 
+    function isNoImageTikz(code) {
+        if (!code || typeof code !== 'string') return false;
+        const normalized = code
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[đĐ]/g, 'd');
+        return /khong\s+co\s+hinh/i.test(normalized);
+    }
+
     function extractSection4Metadata(rawText) {
         if (!rawText) return [];
         const sec4Re = /(?<!#)###(?!#)\s*(?:mục|câu|phần)?\s*4(?:\b|\.)/i;
@@ -485,13 +494,17 @@
         if (questionText && !isShortAnswer) {
             const lines = questionText.split('\n').filter((l) => l.trim() !== '');
             if (isTrueFalse) {
-                const cmdIdx = lines.findIndex((ln) => /^xét tính đúng\s*[-,\/]?\s*sai của các khẳng định sau:?$/i.test(ln.replace(/^[#*_\s]+|[#*_\s]+$/g, '').trim()));
+                const cmdIdx = lines.findIndex((ln) => /^xét tính đúng\s*[-,\/]?\s*sai(?:\s+(?:của\s+)?(?:các|những|hai|ba|bốn|[2-4])\s+(?:khẳng định|phát biểu|mệnh đề)\s+(?:sau|sau đây))?\s*:?$/i.test(ln.replace(/^[#*_\s]+|[#*_\s]+$/g, '').trim()));
                 if (cmdIdx !== -1) {
                     deBai = lines.slice(0, cmdIdx + 1).join('\n').trim();
-                    options = lines.slice(cmdIdx + 1).map((l) => l.trim().replace(/^[\-\*\+]\s*/, '').replace(/^[A-D][\.\)]\s*/i, '').replace(/^Khẳng định\s+[1-4][\.\:]\s*/i, ''));
-                } else if (lines.length >= 5) {
-                    options = lines.slice(-4).map((l) => l.trim().replace(/^[\-\*\+]\s*/, '').replace(/^[A-D][\.\)]\s*/i, ''));
-                    deBai = lines.slice(0, -4).join('\n').trim();
+                    options = lines.slice(cmdIdx + 1).map((l) => l.trim().replace(/^[\-\*\+]\s*/, '').replace(/^[A-D][\.\)]\s*/i, '').replace(/^(?:Khẳng định|Phát biểu|Mệnh đề)\s+[1-4][\.\:]\s*/i, ''));
+                } else {
+                    const ansTf = ansMatch ? ansMatch[1].toLowerCase().match(/(đúng|sai)/g) : null;
+                    const tfSliceLen = (ansTf && ansTf.length >= 2 && ansTf.length <= 4) ? ansTf.length : 4;
+                    if (lines.length >= tfSliceLen + 1) {
+                        options = lines.slice(-tfSliceLen).map((l) => l.trim().replace(/^[\-\*\+]\s*/, '').replace(/^[A-D][\.\)]\s*/i, '').replace(/^(?:Khẳng định|Phát biểu|Mệnh đề)\s+[1-4][\.\:]\s*/i, ''));
+                        deBai = lines.slice(0, -tfSliceLen).join('\n').trim();
+                    }
                 }
             } else if (lines.length >= 5) {
                 options = lines.slice(-4).map((l) => l.trim().replace(/^[\-\*\+]\s*/, '').replace(/^[A-D][\.\)]\s*/i, ''));
@@ -537,7 +550,7 @@
 
         deBai = formatDeBaiParagraph(deBai, typeCode);
         if (isMultipleChoice) deBai = fixIncompleteQuestion(deBai);
-        if (options.length === 4) options = options.map(capitalizeFirstLetter);
+        if (options.length > 0) options = options.map(capitalizeFirstLetter);
 
         let answerTitleStr = '';
         let answerContentStr = '';
@@ -664,7 +677,8 @@
                 options,
                 correct_answer: parsedAnswerData,
                 tikz_latex: tikzLatex,
-                tikz_image: ''
+                tikz_image: '',
+                tikz_no_image: isNoImageTikz(tikzLatex)
             },
             questionTypeStr,
             typeColor,
@@ -680,6 +694,7 @@
         fixVietnameseOrthographyIY,
         parseGeminiOutputPure,
         extractSection4Metadata,
-        extractRawLatexSection5
+        extractRawLatexSection5,
+        isNoImageTikz
     };
 })(typeof window !== 'undefined' ? window : globalThis);

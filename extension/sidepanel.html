@@ -59,9 +59,9 @@
     --mep-outline: #707881;
     --mep-outline-variant: #bfc7d2;
 
-    --mep-font-headline: "Mulish", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --mep-font-body: "Radio Canada Big", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --mep-font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --mep-font-headline: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --mep-font-body: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --mep-font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, SFMono-Regular, monospace;
 
     --mep-space-xs: 4px;
     --mep-space-sm: 8px;
@@ -218,17 +218,61 @@
     padding: 2px 9px;
     border-radius: var(--mep-radius-full);
     font-size: 10.5px;
-    font-weight: 600;
+    font-weight: 700;
     background-color: var(--mep-error-container);
     color: var(--mep-on-error-container);
+    border: 1px solid rgba(185, 26, 36, 0.35);
+    cursor: default;
   }
   .ws-badge.ok {
     background-color: var(--mep-success-container);
     color: var(--mep-on-success-container);
+    border-color: rgba(0, 108, 73, 0.3);
   }
   .ws-badge.wait {
     background-color: var(--mep-yellow-container);
     color: var(--mep-on-yellow-container);
+    border-color: rgba(150, 114, 0, 0.3);
+  }
+  [data-theme="dark"] .ws-badge {
+    border-color: rgba(255, 137, 130, 0.45);
+  }
+  [data-theme="dark"] .ws-badge.ok {
+    border-color: rgba(74, 222, 128, 0.35);
+  }
+
+  .mep-tooltip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    max-width: 240px;
+    padding: 6px 9px;
+    border-radius: var(--mep-radius-md);
+    background-color: #141c24;
+    color: #f4f8fc;
+    border: 1px solid #334155;
+    box-shadow: var(--mep-shadow-float);
+    font-family: var(--mep-font-body);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+    pointer-events: none;
+    z-index: 1000001;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(3px);
+    transition: opacity 140ms ease-out, transform 140ms ease-out, visibility 140ms ease-out;
+    word-break: break-word;
+  }
+  [data-theme="dark"] .mep-tooltip {
+    background-color: #1e293b;
+    color: #e9f1fc;
+    border-color: #475569;
+  }
+  .mep-tooltip.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
   }
 
   .card {
@@ -283,17 +327,17 @@
   .worker-pill.ok {
     background-color: var(--mep-success-container);
     color: var(--mep-on-success-container);
-    border-color: transparent;
+    border-color: rgba(0, 108, 73, 0.28);
   }
   .worker-pill.busy {
     background-color: var(--mep-yellow-container);
     color: var(--mep-on-yellow-container);
-    border-color: transparent;
+    border-color: rgba(150, 114, 0, 0.3);
   }
   .worker-pill.err {
     background-color: var(--mep-error-container);
     color: var(--mep-on-error-container);
-    border-color: transparent;
+    border-color: rgba(185, 26, 36, 0.28);
   }
 
   .grade-bar {
@@ -715,15 +759,15 @@
   <div id="imageModal">
     <div class="modal-bar">
       <div style="display:flex; gap:4px; align-items:center;">
-        <button id="zoomOutBtn" type="button" title="Thu nhỏ">−</button>
-        <button id="zoomResetBtn" type="button">100%</button>
-        <button id="zoomInBtn" type="button" title="Phóng to">+</button>
+        <button id="zoomOutBtn" type="button" data-tip="Thu nhỏ ảnh">−</button>
+        <button id="zoomResetBtn" type="button" data-tip="Đặt lại kích thước 100%">100%</button>
+        <button id="zoomInBtn" type="button" data-tip="Phóng to ảnh">+</button>
         <span id="zoomPctLbl" style="color:var(--mep-on-surface-variant);font-size:11px;font-weight:600;margin-left:4px;font-family:var(--mep-font-mono);">100%</span>
       </div>
       <div style="display:flex; gap:4px; align-items:center;">
-        <button id="modalOpenTabBtn" type="button" class="btn-sm-primary">Tab mới ↗</button>
-        <button id="modalCopyImgBtn" type="button" class="btn-sm-yellow">Copy</button>
-        <button id="closeModalBtn" type="button" class="btn-sm-danger">✕</button>
+        <button id="modalOpenTabBtn" type="button" class="btn-sm-primary" data-tip="Mở ảnh trong tab mới">Tab mới ↗</button>
+        <button id="modalCopyImgBtn" type="button" class="btn-sm-yellow" data-tip="Copy ảnh PNG vào Clipboard">Copy</button>
+        <button id="closeModalBtn" type="button" class="btn-sm-danger" data-tip="Đóng khung phóng to (ESC)">✕</button>
       </div>
     </div>
     <div id="modalViewport" class="modal-viewport">
@@ -738,11 +782,11 @@
         <span>MathEditPlus</span>
       </div>
       <div class="hdr-tools">
-        <span id="wsBadge" class="ws-badge">● :5055...</span>
-        <button id="openParserBtn" type="button" class="pill-btn pill-primary" title="Mở Dashboard">Tách</button>
-        <button id="openDpBtn" type="button" class="pill-btn" title="Mở Data Processor">Data</button>
-        <button id="themeToggleBtn" type="button" class="pill-btn" title="Light / Dark">☀</button>
-        <button id="reconnectBtn" type="button" class="pill-btn" title="Kết nối lại WebSocket">↻</button>
+        <span id="wsBadge" class="ws-badge" data-tip="Chưa kết nối MathEditPlus Server (:5055)">● SERVER</span>
+        <button id="openParserBtn" type="button" class="pill-btn pill-primary" data-tip="Mở trang Dashboard (Tách &amp; chỉnh sửa câu hỏi)">Tách</button>
+        <button id="openDpBtn" type="button" class="pill-btn" data-tip="Mở trang Data Processor (Xử lý hàng loạt file History)">Data</button>
+        <button id="themeToggleBtn" type="button" class="pill-btn" data-tip="Chuyển đổi giao diện Sáng / Tối">☀</button>
+        <button id="reconnectBtn" type="button" class="pill-btn" data-tip="Kết nối lại WebSocket với Server">↻</button>
       </div>
     </div>
   </header>
@@ -753,15 +797,17 @@
         <span class="sec-head-title">Kết nối</span>
         <div style="display:flex; gap:4px; align-items:center;">
           <span style="font-size:10.5px; color:var(--mep-on-surface-variant); font-weight:600;">Gemini:</span>
-          <button type="button" id="btn_tab_count_1" class="grade-btn active">1 Tab</button>
-          <button type="button" id="btn_tab_count_2" class="grade-btn">2 Tab</button>
-          <button type="button" id="btn_tab_count_3" class="grade-btn" title="3 Tab Gemini song song">3 Tab</button>
-          <button type="button" id="btn_gemini_work" class="grade-btn active" title="Tự chọn Gemini Work">Work</button>
+          <button type="button" id="btn_tab_count_1" class="grade-btn active" data-tip="Chạy tuần tự trên 1 tab Gemini">1 Tab</button>
+          <button type="button" id="btn_tab_count_2" class="grade-btn" data-tip="Chạy song song 2 tab Gemini để tăng tốc">2 Tab</button>
+          <button type="button" id="btn_tab_count_3" class="grade-btn" data-tip="Chạy song song 3 tab Gemini">3 Tab</button>
+          <button type="button" id="btn_gemini_work" class="grade-btn active" data-tip="Bật/tắt tự chọn chế độ Gemini Work (Nhiệm vụ) khi mở chat mới">Work</button>
         </div>
       </div>
       <div class="sec-body">
         <div id="workers_status_bar" class="worker-bar">
-          <span class="worker-pill err">Đang kết nối...</span>
+          <span class="worker-pill err" data-tip="Đang kiểm tra kết nối...">● Ext</span>
+          <span class="worker-pill err" data-tip="Đang kiểm tra tab LMS...">● LMS</span>
+          <span class="worker-pill err" data-tip="Đang kiểm tra tab Gemini...">● Gemini</span>
         </div>
       </div>
     </div>
@@ -770,24 +816,24 @@
       <div class="sec-head">
         <span class="sec-head-title">Lớp <span id="gradeBadge" class="badge-type">8</span></span>
         <div style="display:flex; gap:4px;">
-          <button id="copyPromptBtn" type="button" class="btn-sm btn-sm-yellow">Copy</button>
-          <button id="togglePromptBtn" type="button" class="btn-sm">Mở ▾</button>
+          <button id="copyPromptBtn" type="button" class="btn-sm btn-sm-yellow" data-tip="Copy toàn bộ nội dung Prompt hiện tại">Copy</button>
+          <button id="togglePromptBtn" type="button" class="btn-sm" data-tip="Mở rộng hoặc thu gọn ô chỉnh sửa Prompt">Mở ▾</button>
         </div>
       </div>
       <div class="sec-body">
         <div class="grade-bar" id="gradeBar">
-          <button type="button" class="grade-btn" data-grade="6">L6</button>
-          <button type="button" class="grade-btn" data-grade="7">L7</button>
-          <button type="button" class="grade-btn" data-grade="8">L8</button>
-          <button type="button" class="grade-btn" data-grade="9">L9</button>
-          <button type="button" class="grade-btn" data-grade="10">L10</button>
-          <button type="button" class="grade-btn" data-grade="11">L11</button>
-          <button type="button" class="grade-btn" data-grade="12">L12</button>
+          <button type="button" class="grade-btn" data-grade="6" data-tip="Chọn khối Lớp 6 cho Prompt">L6</button>
+          <button type="button" class="grade-btn" data-grade="7" data-tip="Chọn khối Lớp 7 cho Prompt">L7</button>
+          <button type="button" class="grade-btn" data-grade="8" data-tip="Chọn khối Lớp 8 cho Prompt">L8</button>
+          <button type="button" class="grade-btn" data-grade="9" data-tip="Chọn khối Lớp 9 cho Prompt">L9</button>
+          <button type="button" class="grade-btn" data-grade="10" data-tip="Chọn khối Lớp 10 cho Prompt">L10</button>
+          <button type="button" class="grade-btn" data-grade="11" data-tip="Chọn khối Lớp 11 cho Prompt">L11</button>
+          <button type="button" class="grade-btn" data-grade="12" data-tip="Chọn khối Lớp 12 cho Prompt">L12</button>
         </div>
         <div id="promptBody" style="display:none;">
           <textarea id="gemini_prompt_input" rows="5"></textarea>
           <div style="display:flex; justify-content:flex-end; margin-top:5px;">
-            <button id="resetPromptBtn" type="button" class="btn-sm">↺ Mặc định</button>
+            <button id="resetPromptBtn" type="button" class="btn-sm" data-tip="Khôi phục Prompt mặc định theo khối lớp đang chọn">↺ Mặc định</button>
           </div>
         </div>
       </div>
@@ -813,42 +859,30 @@
         </div>
 
         <div class="chk-box">
-          <label class="chk-row">
+          <label class="chk-row" data-tip="Dùng lại ảnh backup cũ trong thư mục thay vì chụp lại từ LMS">
             <input type="checkbox" id="reedit_mode_checkbox">
             ReEdit (ảnh cũ)
           </label>
-          <label class="chk-row">
-            <input type="checkbox" id="auto_retry_failed_checkbox" checked>
+          <label class="chk-row" data-tip="Tự động chạy lại 1 lượt các câu bị lỗi sau khi xong lượt đầu">
+            <input type="checkbox" id="auto_retry_failed_checkbox">
             Tự sửa lỗi
           </label>
         </div>
 
         <div class="actions-grid">
-          <button id="batchRunBtn" type="button" class="btn btn-run">CHẠY TỰ ĐỘNG</button>
-          <button id="singleRunBtn" type="button" class="btn btn-single">Chạy 1 câu</button>
-          <button id="testLmsBtn" type="button" class="btn btn-test">Chụp thử</button>
-          <button id="quickEditBtn" type="button" class="btn btn-qedit">Quick Edit</button>
-          <button id="dumpDomBtn" type="button" class="btn btn-dom">Quét DOM</button>
-          <button id="stopProcessBtn" type="button" class="btn btn-stop">DỪNG</button>
-        </div>
-
-        <button id="toggleManualImportBtn" type="button" class="btn btn-manual-toggle">Nhập Output</button>
-        <div id="manual_import_box" class="mep-well" style="display:none;">
-          <input type="text" id="manual_target_id_input" placeholder="ID LMS..." style="margin-bottom:5px;font-size:11.5px;">
-          <textarea id="manual_output_input" rows="4" placeholder="Dán Output Gemini..."></textarea>
-          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">
-            <button id="pasteAndParseManualBtn" type="button" class="btn-sm">Dán &amp; Tách</button>
-            <button id="parseManualBtn" type="button" class="btn-sm btn-sm-yellow">Tách</button>
-            <button id="parseAndFillManualBtn" type="button" class="btn-sm btn-sm-primary">Tách &amp; Điền</button>
-            <button id="clearManualBtn" type="button" class="btn-sm btn-sm-danger">Xóa</button>
-          </div>
+          <button id="batchRunBtn" type="button" class="btn btn-run" data-tip="Chạy tự động toàn bộ danh sách ID trong hàng đợi">CHẠY TỰ ĐỘNG</button>
+          <button id="singleRunBtn" type="button" class="btn btn-single" data-tip="Chỉ chạy tự động câu đầu tiên trong danh sách ID">Chạy 1 câu</button>
+          <button id="testLmsBtn" type="button" class="btn btn-test" data-tip="Tìm ID đầu tiên trên LMS và chụp ảnh kiểm tra thử">Chụp thử</button>
+          <button id="quickEditBtn" type="button" class="btn btn-qedit" data-tip="Mở nhanh form chỉnh sửa (Edit) của ID đầu tiên trên LMS">Quick Edit</button>
+          <button id="dumpDomBtn" type="button" class="btn btn-dom" data-tip="Quét cấu trúc DOM trang LotusLMS và lưu ra file text">Quét DOM</button>
+          <button id="stopProcessBtn" type="button" class="btn btn-stop" data-tip="Dừng khẩn cấp quá trình chạy tự động hiện tại">DỪNG</button>
         </div>
 
         <div class="status-line">
           <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
-            <button id="soundOkTestBtn" type="button" class="btn-sm" title="Test chuông">♪1</button>
-            <button id="soundErrTestBtn" type="button" class="btn-sm" title="Test còi">♪2</button>
-            <button id="stopSoundBtn" type="button" class="btn-sm btn-mute" title="Tắt chuông">Tắt</button>
+            <button id="soundOkTestBtn" type="button" class="btn-sm" data-tip="Nghe thử hoặc tắt chuông báo hoàn tất">♪1</button>
+            <button id="soundErrTestBtn" type="button" class="btn-sm" data-tip="Nghe thử hoặc tắt còi báo lỗi mất mạng">♪2</button>
+            <button id="stopSoundBtn" type="button" class="btn-sm btn-mute" data-tip="Tắt ngay mọi âm thanh cảnh báo đang phát">Tắt</button>
           </div>
           <span id="search_status" style="color:var(--mep-on-surface-variant); text-align:right;">Sẵn sàng</span>
         </div>
@@ -864,9 +898,28 @@
         <div id="failed_ids_summary_box" class="failed-box">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span class="failed-title">Lỗi (<span id="failed_ids_count_badge">0 ID</span>)</span>
-            <button id="copyFailedBtn" type="button" class="btn-sm btn-sm-yellow">Copy</button>
+            <button id="copyFailedBtn" type="button" class="btn-sm btn-sm-yellow" data-tip="Copy danh sách các ID bị lỗi">Copy</button>
           </div>
           <textarea id="failed_ids_list_textarea" rows="3" readonly></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="card manual-import">
+      <div class="sec-head">
+        <span class="sec-head-title">Nhập Output để tách</span>
+        <div style="display:flex; gap:4px;">
+          <button id="pasteAndParseManualBtn" type="button" class="btn-sm btn-sm-yellow" data-tip="Dán nhanh Output từ Clipboard và tách ngay cấu trúc ### 1..5">Dán &amp; Tách</button>
+          <button id="toggleManualImportBtn" type="button" class="btn-sm" data-tip="Mở rộng hoặc thu gọn khung nhập Output thủ công">Mở ▾</button>
+        </div>
+      </div>
+      <div id="manual_import_box" class="sec-body" style="display:none;">
+        <input type="text" id="manual_target_id_input" placeholder="ID LMS (tùy chọn)..." style="margin-bottom:6px;font-size:11.5px;">
+        <textarea id="manual_output_input" rows="4" placeholder="Dán Output Gemini..."></textarea>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">
+          <button id="parseManualBtn" type="button" class="btn-sm btn-sm-yellow" data-tip="Tách cấu trúc 5 mục từ ô Output và tạo ảnh TikZ (nếu có)">Tách</button>
+          <button id="parseAndFillManualBtn" type="button" class="btn-sm btn-sm-primary" data-tip="Tách Output rồi tự động điền ngay vào LMS">Tách &amp; Điền</button>
+          <button id="clearManualBtn" type="button" class="btn-sm btn-sm-danger" data-tip="Xóa nội dung ô ID LMS và ô Output">Xóa</button>
         </div>
       </div>
     </div>
@@ -874,17 +927,17 @@
     <div id="capture_preview_card" class="card preview" style="display:none;">
       <div class="sec-head">
         <span id="previewTitle" class="sec-head-title">Ảnh</span>
-        <button id="hidePreviewBtn" type="button" class="btn-sm">✕</button>
+        <button id="hidePreviewBtn" type="button" class="btn-sm" data-tip="Ẩn khung xem trước ảnh">✕</button>
       </div>
       <div class="sec-body">
         <div class="preview-stage">
-          <img id="previewThumbImg" alt="Preview" title="Phóng to">
+          <img id="previewThumbImg" alt="Preview" data-tip="Bấm để phóng to ảnh">
         </div>
         <div class="preview-tools">
-          <button id="zoomPreviewBtn" type="button" class="btn-sm btn-sm-primary">Phóng to</button>
-          <button id="openImgTabBtn" type="button" class="btn-sm">Tab mới ↗</button>
-          <button id="copyPreviewImgBtn" type="button" class="btn-sm btn-sm-yellow">Copy</button>
-          <button id="sendToParserBtn" type="button" class="btn-sm" style="display:none;">Tách</button>
+          <button id="zoomPreviewBtn" type="button" class="btn-sm btn-sm-primary" data-tip="Mở cửa sổ phóng to ảnh">Phóng to</button>
+          <button id="openImgTabBtn" type="button" class="btn-sm" data-tip="Mở ảnh ở tab trình duyệt mới">Tab mới ↗</button>
+          <button id="copyPreviewImgBtn" type="button" class="btn-sm btn-sm-yellow" data-tip="Copy ảnh PNG vào Clipboard">Copy</button>
+          <button id="sendToParserBtn" type="button" class="btn-sm" style="display:none;" data-tip="Copy Output và mở trang Dashboard">Tách</button>
         </div>
       </div>
     </div>
@@ -893,8 +946,8 @@
       <div class="sec-head">
         <span class="sec-head-title">Đã tách <span id="parsedTypeBadge" class="badge-type">...</span></span>
         <div style="display:flex; gap:4px;">
-          <button id="toggleParsedBodyBtn" type="button" class="btn-sm">Chi tiết ▾</button>
-          <button id="copyAllParsedBtn" type="button" class="btn-sm btn-sm-yellow">Copy</button>
+          <button id="toggleParsedBodyBtn" type="button" class="btn-sm" data-tip="Xem hoặc thu gọn chi tiết từng mục đã tách">Chi tiết ▾</button>
+          <button id="copyAllParsedBtn" type="button" class="btn-sm btn-sm-yellow" data-tip="Copy toàn bộ Output gốc vừa tách">Copy</button>
         </div>
       </div>
       <div class="sec-body">
@@ -903,9 +956,9 @@
           <div id="parsedFieldsList" style="display:flex; flex-direction:column; gap:5px;"></div>
         </div>
         <div style="display:flex; gap:5px; margin-top:8px; flex-wrap:wrap;">
-          <button id="fillParsedByIdBtn" type="button" class="btn-sm btn-sm-primary" title="Mở Edit &amp; Điền theo ID">Điền (ID)</button>
-          <button id="refillParsedLmsBtn" type="button" class="btn-sm btn-sm-yellow">Điền Form</button>
-          <button id="openFullParserTabBtn" type="button" class="btn-sm">Dashboard ↗</button>
+          <button id="fillParsedByIdBtn" type="button" class="btn-sm btn-sm-primary" data-tip="Mở Edit đúng câu theo ID trên LMS và tự động điền">Điền (ID)</button>
+          <button id="refillParsedLmsBtn" type="button" class="btn-sm btn-sm-yellow" data-tip="Điền trực tiếp vào form Edit đang mở sẵn trên LMS">Điền Form</button>
+          <button id="openFullParserTabBtn" type="button" class="btn-sm" data-tip="Mở trang Dashboard đầy đủ kèm dữ liệu đã tách">Dashboard ↗</button>
         </div>
       </div>
     </div>
@@ -913,7 +966,7 @@
     <div class="card logs">
       <div class="sec-head">
         <span class="sec-head-title">Logs</span>
-        <button id="clearLogsBtn" type="button" class="btn-sm btn-sm-danger">Xóa</button>
+        <button id="clearLogsBtn" type="button" class="btn-sm btn-sm-danger" data-tip="Xóa toàn bộ nhật ký hiển thị trong bảng Logs">Xóa</button>
       </div>
       <div class="sec-body">
         <div id="log_console">
@@ -922,6 +975,8 @@
       </div>
     </div>
   </main>
+
+  <div id="mepTooltip" class="mep-tooltip" role="tooltip"></div>
 
   <script src="parser_shared.js"></script>
   <script src="sidepanel.js"></script>
