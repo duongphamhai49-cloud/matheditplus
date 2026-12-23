@@ -31,7 +31,25 @@ PORT = 5055
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HISTORY_DIR = os.path.join(BASE_DIR, "history")
 LEGACY_HISTORY_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "Auto_Edit_Tool", "history"))
-os.makedirs(HISTORY_DIR, exist_ok=True)
+GRADE_NUMBERS = (6, 7, 8, 9, 10, 11, 12)
+
+
+def ensure_grade_history_dirs(base_dir=HISTORY_DIR):
+    os.makedirs(base_dir, exist_ok=True)
+    for g in GRADE_NUMBERS:
+        os.makedirs(os.path.join(base_dir, f"Lớp {g}", "Done"), exist_ok=True)
+
+
+def normalize_grade_folder(grade_value):
+    if grade_value is None:
+        return None
+    m = re.search(r"\b(6|7|8|9|10|11|12)\b", str(grade_value))
+    if not m:
+        return None
+    return f"Lớp {int(m.group(1))}"
+
+
+ensure_grade_history_dirs(HISTORY_DIR)
 
 def _load_local_config():
     cfg_path = os.path.join(BASE_DIR, "config.local.json")
@@ -168,7 +186,7 @@ def format_duration(seconds):
     return " ".join(parts)
 
 
-def create_history_file(total_ids, custom_filename=None, is_reedit=False):
+def create_history_file(total_ids, custom_filename=None, is_reedit=False, grade=None):
     global current_history_file, current_backup_dir, current_batch_start_time
     global current_failed_items, id_stt_map, history_finalized
     with _history_lock:
@@ -184,12 +202,20 @@ def create_history_file(total_ids, custom_filename=None, is_reedit=False):
         else:
             filename = f"{time.strftime('%d-%m-%Y_%Hh%Mm%Ss')}.txt"
 
-        filepath = os.path.join(HISTORY_DIR, filename)
+        grade_folder = normalize_grade_folder(grade)
+        if grade_folder:
+            target_dir = os.path.join(HISTORY_DIR, grade_folder)
+            os.makedirs(os.path.join(target_dir, "Done"), exist_ok=True)
+        else:
+            target_dir = HISTORY_DIR
+            os.makedirs(target_dir, exist_ok=True)
+
+        filepath = os.path.join(target_dir, filename)
         current_history_file = filepath
 
         if not is_reedit:
             base_name = os.path.splitext(filename)[0]
-            current_backup_dir = os.path.join(HISTORY_DIR, f"{base_name}_backups")
+            current_backup_dir = os.path.join(target_dir, f"{base_name}_backups")
             os.makedirs(current_backup_dir, exist_ok=True)
             log(f"Đã khởi tạo thư mục backup ảnh: {current_backup_dir}", "INFO")
         else:
@@ -199,6 +225,8 @@ def create_history_file(total_ids, custom_filename=None, is_reedit=False):
         with open(filepath, "w", encoding="utf-8") as f:
             f.write("=" * 30 + "\n")
             f.write(f"PHIẾU MATHEDITPLUS - {time.strftime('%d/%m/%Y %H:%M:%S')}\n")
+            if grade_folder:
+                f.write(f"Khối lớp: {grade_folder}\n")
             f.write(f"Phiếu gồm {total_ids} ID\n")
             f.write("=" * 30 + "\n\n")
 
@@ -210,16 +238,145 @@ def _resolve_backup_folder(backup_folder):
     if not backup_folder or not backup_folder.strip():
         return None
     name = backup_folder.strip()
-    candidates = [
-        os.path.join(HISTORY_DIR, name),
-        os.path.join(HISTORY_DIR, f"{name}_backups"),
-        os.path.join(LEGACY_HISTORY_DIR, name),
-        os.path.join(LEGACY_HISTORY_DIR, f"{name}_backups"),
-    ]
-    for path in candidates:
-        if os.path.isdir(path):
-            return path
+    names = [name] if name.endswith("_backups") else [name, f"{name}_backups"]
+    search_roots = [HISTORY_DIR]
+    for g in GRADE_NUMBERS:
+        search_roots.append(os.path.join(HISTORY_DIR, f"Lớp {g}"))
+        search_roots.append(os.path.join(HISTORY_DIR, f"Lớp {g}", "Done"))
+    search_roots.append(os.path.join(HISTORY_DIR, "Done"))
+    search_roots.append(os.path.join(HISTORY_DIR, "Chua_phan_loai"))
+    if os.path.isdir(LEGACY_HISTORY_DIR):
+        search_roots.append(LEGACY_HISTORY_DIR)
+        for g in GRADE_NUMBERS:
+            search_roots.append(os.path.join(LEGACY_HISTORY_DIR, f"Lớp {g}"))
+            search_roots.append(os.path.join(LEGACY_HISTORY_DIR, f"Lớp {g}", "Done"))
+        search_roots.append(os.path.join(LEGACY_HISTORY_DIR, "Done"))
+    for root in search_roots:
+        for nm in names:
+            path = os.path.join(root, nm)
+            if os.path.isdir(path):
+                return path
     return None
+
+
+def _score_history_match(filepath, file_size=None, preview=""):
+    score = 0
+    try:
+        if preview:
+            with open(filepath, "r", encoding="utf-8", errors="ignore") as f:
+                head = f.read(max(400, len(preview) + 50)).replace("\r", "")
+            norm_prev = preview.replace("\r", "")
+            if head.startswith(norm_prev[:200]):
+                score += 100
+            elif norm_prev[:120] and norm_prev[:120] in head:
+                score += 60
+        if file_size is not None:
+            actual_size = os.path.getsize(filepath)
+            if actual_size == int(file_size):
+                score += 40
+            elif abs(actual_size - int(file_size)) <= 512:
+                score += 15
+    except Exception:
+        pass
+    return score
+
+
+def move_history_file_to_done(filename, file_size=None, preview="", grade_hint=None):
+    with _history_lock:
+        ensure_grade_history_dirs(HISTORY_DIR)
+        clean_name = os.path.basename(str(filename or "").strip())
+        if not clean_name:
+            return {"status": "error", "message": "Thiếu tên file history."}
+        if not clean_name.lower().endswith(".txt"):
+            clean_name += ".txt"
+
+        hint_folder = normalize_grade_folder(grade_hint)
+        active_dirs = []
+        if hint_folder:
+            active_dirs.append(os.path.join(HISTORY_DIR, hint_folder))
+        for g in GRADE_NUMBERS:
+            d = os.path.join(HISTORY_DIR, f"Lớp {g}")
+            if d not in active_dirs:
+                active_dirs.append(d)
+        active_dirs.append(HISTORY_DIR)
+        active_dirs.append(os.path.join(HISTORY_DIR, "Chua_phan_loai"))
+
+        matches = []
+        for d in active_dirs:
+            cand = os.path.join(d, clean_name)
+            if os.path.isfile(cand):
+                matches.append(cand)
+
+        if not matches:
+            # Kiểm tra xem file đã nằm sẵn trong thư mục Done chưa
+            done_dirs = [os.path.join(HISTORY_DIR, f"Lớp {g}", "Done") for g in GRADE_NUMBERS]
+            done_dirs.append(os.path.join(HISTORY_DIR, "Done"))
+            for dd in done_dirs:
+                cand = os.path.join(dd, clean_name)
+                if os.path.isfile(cand):
+                    rel_dir = os.path.relpath(dd, HISTORY_DIR).replace("\\", "/")
+                    return {
+                        "status": "already_done",
+                        "message": f"File '{clean_name}' đã nằm sẵn trong {rel_dir}.",
+                        "dest_dir": rel_dir,
+                        "new_filename": clean_name,
+                    }
+            return {
+                "status": "error",
+                "message": f"Không tìm thấy '{clean_name}' trong các thư mục history/Lớp 6..12 của MathEditPlus.",
+            }
+
+        if len(matches) == 1:
+            src_file = matches[0]
+        else:
+            matches.sort(key=lambda p: _score_history_match(p, file_size, preview), reverse=True)
+            src_file = matches[0]
+
+        src_dir = os.path.dirname(src_file)
+        if os.path.abspath(src_dir) == os.path.abspath(HISTORY_DIR) and hint_folder:
+            done_dir = os.path.join(HISTORY_DIR, hint_folder, "Done")
+        else:
+            done_dir = os.path.join(src_dir, "Done")
+        os.makedirs(done_dir, exist_ok=True)
+
+        stem, ext = os.path.splitext(clean_name)
+        src_backup = os.path.join(src_dir, f"{stem}_backups")
+        has_backup = os.path.isdir(src_backup)
+
+        candidate_stem = stem
+        suffix = 1
+        while os.path.exists(os.path.join(done_dir, f"{candidate_stem}{ext}")) or (
+            has_backup and os.path.exists(os.path.join(done_dir, f"{candidate_stem}_backups"))
+        ):
+            candidate_stem = f"{stem}{suffix}"
+            suffix += 1
+
+        new_filename = f"{candidate_stem}{ext}"
+        dst_file = os.path.join(done_dir, new_filename)
+        shutil.move(src_file, dst_file)
+
+        moved_backup = False
+        backup_dest_rel = ""
+        if has_backup:
+            dst_backup = os.path.join(done_dir, f"{candidate_stem}_backups")
+            shutil.move(src_backup, dst_backup)
+            moved_backup = True
+            backup_dest_rel = os.path.relpath(dst_backup, HISTORY_DIR).replace("\\", "/")
+
+        rel_src = os.path.relpath(src_file, HISTORY_DIR).replace("\\", "/")
+        rel_dst = os.path.relpath(dst_file, HISTORY_DIR).replace("\\", "/")
+        rel_done_dir = os.path.relpath(done_dir, HISTORY_DIR).replace("\\", "/")
+        log(f"📦 Đã chuyển history sang Done: {rel_src} -> {rel_dst}" + (" (+ backup)" if moved_backup else ""), "OK")
+        return {
+            "status": "success",
+            "source": rel_src,
+            "dest": rel_dst,
+            "dest_dir": rel_done_dir,
+            "new_filename": new_filename,
+            "renamed": candidate_stem != stem,
+            "moved_backup": moved_backup,
+            "backup_dest": backup_dest_rel,
+        }
 
 
 def find_backup_image_data_url(backup_folder, question_id):
@@ -1597,6 +1754,20 @@ class MathEditPlusHandler(BaseHTTPRequestHandler):
                 self._write_json({"status": "error", "message": str(e)})
             return
 
+        if path == "/history/move_done":
+            try:
+                data = self._read_json()
+                res = move_history_file_to_done(
+                    filename=data.get("filename", ""),
+                    file_size=data.get("size"),
+                    preview=data.get("preview", ""),
+                    grade_hint=data.get("grade_hint", ""),
+                )
+                self._write_json(res)
+            except Exception as e:
+                self._write_json({"status": "error", "message": str(e)})
+            return
+
         if path == "/batch_start":
             STOP_FLAG = False
             try:
@@ -1608,7 +1779,7 @@ class MathEditPlusHandler(BaseHTTPRequestHandler):
                 gemini_tabs = data.get("gemini_tabs", 1)
                 skip_discord = bool(data.get("skip_discord", False))
 
-                filepath = create_history_file(total_ids, custom_filename, is_reedit=is_reedit)
+                filepath = create_history_file(total_ids, custom_filename, is_reedit=is_reedit, grade=grade)
                 if not skip_discord:
                     discord_msg = (
                         "**== BAT DAU PHIEN MATHEDITPLUS ==**\n"

@@ -426,6 +426,36 @@
             color: var(--mep-on-surface);
         }
         .img-upload-btn:hover { border-color: var(--mep-lightblue); }
+        .move-done-btn {
+            background-color: var(--mep-success-container);
+            color: var(--mep-on-success-container);
+            border: 1px solid var(--mep-success);
+        }
+        .move-done-btn.is-done,
+        .btn-move-done.is-done {
+            background-color: var(--mep-success-container) !important;
+            color: var(--mep-on-success-container) !important;
+            border-color: var(--mep-success) !important;
+            opacity: 0.85;
+            cursor: default;
+        }
+        .btn-move-done {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 9px;
+            border-radius: var(--mep-radius-sm);
+            border: 1px solid var(--mep-success);
+            background-color: var(--mep-success-container);
+            color: var(--mep-on-success-container);
+            font-family: var(--mep-font-body);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity var(--mep-duration-fast) var(--mep-ease-out);
+        }
+        .btn-move-done:hover:not(:disabled) { opacity: 0.88; }
+        .btn-move-done:disabled { cursor: default; }
 
         .card {
             background-color: var(--mep-surface-lowest);
@@ -1514,6 +1544,14 @@
                 <span>Ảnh Backup</span>
             </label>
             <input type="file" id="imageFolderInput" class="file-upload-input" webkitdirectory directory multiple accept="image/*">
+
+            <button type="button" id="moveAllDoneBtn" class="file-upload-btn move-done-btn" style="display: none;" onclick="moveAllLoadedFilesToDone(this)" title="Chuyển toàn bộ file History đang mở (kèm thư mục backup nếu có) vào thư mục Done của đúng khối lớp">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                    <polyline points="9 14 11.5 16.5 16 11.5"></polyline>
+                </svg>
+                <span id="moveAllDoneBtnLabel">Chuyển vào Done</span>
+            </button>
         </div>
 
         <div id="card_container"></div>
@@ -3232,8 +3270,11 @@
 
                     window.loadedFilesData.push({
                         name: file.name,
+                        size: file.size,
                         content: text,
-                        timestamp: fileTimestamp
+                        timestamp: fileTimestamp,
+                        movedDone: false,
+                        doneDest: ''
                     });
                     readCount++;
                     if (readCount === files.length) {
@@ -3392,6 +3433,121 @@
             processHistoryContent(window.loadedFilesData);
         }
 
+        function detectGradeHintFromFile(fileObj) {
+            if (!fileObj) return '';
+            const name = String(fileObj.name || '');
+            const content = String(fileObj.content || '');
+            const mHeader = content.slice(0, 1500).match(/(?:Khối\s*lớp|Khoi\s*lop)\s*[:\-]?\s*(?:Lớp\s*)?(6|7|8|9|10|11|12)\b/i);
+            if (mHeader) return `Lớp ${mHeader[1]}`;
+            const mName = name.match(/(?:\b(?:GKI|CKI|GKII|CKII)\.|\bPBT\.?|\bt)(6|7|8|9|10|11|12)\b/i)
+                || name.match(/(?:^|[_\s-])(?:lớp|lop)\s*(6|7|8|9|10|11|12)\b/i);
+            if (mName) return `Lớp ${mName[1]}`;
+            return '';
+        }
+
+        function updateMoveAllDoneButtonUI() {
+            const btn = document.getElementById('moveAllDoneBtn');
+            const lbl = document.getElementById('moveAllDoneBtnLabel');
+            if (!btn || !lbl) return;
+            const list = window.loadedFilesData || [];
+            if (list.length === 0) {
+                btn.style.display = 'none';
+                return;
+            }
+            btn.style.display = 'inline-flex';
+            const remaining = list.filter(f => !f.movedDone).length;
+            if (remaining === 0) {
+                btn.classList.add('is-done');
+                btn.disabled = true;
+                lbl.textContent = 'Đã chuyển Done';
+            } else {
+                btn.classList.remove('is-done');
+                btn.disabled = false;
+                lbl.textContent = list.length > 1 ? `Chuyển tất cả vào Done (${remaining})` : 'Chuyển vào Done';
+            }
+        }
+
+        async function moveSingleLoadedFileToDone(fileObj, btnEl = null) {
+            if (!fileObj) return { ok: false, message: 'Không tìm thấy file.' };
+            if (fileObj.movedDone) return { ok: true, alreadyDone: true };
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.textContent = 'Đang chuyển...';
+            }
+            try {
+                const res = await fetch(`${API_BASE}/history/move_done`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        filename: fileObj.name,
+                        size: fileObj.size || null,
+                        preview: (fileObj.content || '').slice(0, 300),
+                        grade_hint: detectGradeHintFromFile(fileObj)
+                    })
+                });
+                const data = await res.json();
+                if (data.status === 'success' || data.status === 'already_done') {
+                    fileObj.movedDone = true;
+                    fileObj.doneDest = data.dest || data.dest_dir || 'Done';
+                    if (btnEl) {
+                        btnEl.classList.add('is-done');
+                        btnEl.disabled = true;
+                        btnEl.textContent = data.renamed ? `✓ Done (${data.new_filename})` : '✓ Đã chuyển Done';
+                        btnEl.title = `Đã chuyển tới: ${fileObj.doneDest}`;
+                    }
+                    updateMoveAllDoneButtonUI();
+                    const msg = data.status === 'already_done'
+                        ? (data.message || `Đã nằm sẵn trong ${data.dest_dir}`)
+                        : `Đã chuyển vào ${data.dest}` + (data.moved_backup ? ' (+ thư mục backup)' : '');
+                    return { ok: true, data, message: msg };
+                }
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = '📦 Chuyển Done';
+                }
+                return { ok: false, message: data.message || 'Không chuyển được file vào Done.' };
+            } catch (e) {
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = '📦 Chuyển Done';
+                }
+                return { ok: false, message: `Lỗi kết nối Server (${API_BASE}): ${e.message}` };
+            }
+        }
+
+        async function moveHistoryFileToDone(encodedName, btn, event) {
+            if (event) event.stopPropagation();
+            const name = decodeURIComponent(encodedName || '');
+            const fileObj = (window.loadedFilesData || []).find(f => f.name === name);
+            if (!fileObj) return;
+            const res = await moveSingleLoadedFileToDone(fileObj, btn);
+            if (typeof showQuickToast === 'function') {
+                showQuickToast(res.ok ? `✅ ${res.message}` : `❌ ${res.message}`);
+            } else if (!res.ok) {
+                alert(res.message);
+            }
+        }
+
+        async function moveAllLoadedFilesToDone(btn) {
+            const pending = (window.loadedFilesData || []).filter(f => !f.movedDone);
+            if (pending.length === 0) return;
+            if (btn) btn.disabled = true;
+            let okCount = 0;
+            const errors = [];
+            for (const f of pending) {
+                const cardBtn = document.querySelector(`.btn-move-done[data-file="${CSS.escape(f.name)}"]`);
+                const r = await moveSingleLoadedFileToDone(f, cardBtn);
+                if (r.ok) okCount++;
+                else errors.push(`${f.name}: ${r.message}`);
+            }
+            updateMoveAllDoneButtonUI();
+            const summary = errors.length === 0
+                ? `✅ Đã chuyển ${okCount} file vào thư mục Done tương ứng!`
+                : `⚠️ Chuyển xong ${okCount}/${pending.length} file. Lỗi: ${errors[0]}`;
+            if (typeof showQuickToast === 'function') showQuickToast(summary);
+            else alert(summary);
+        }
+
         function copyFileNameNoExt(fileName, btn, event) {
             if (event) event.stopPropagation();
             if (!fileName) return;
@@ -3414,6 +3570,7 @@
         }
 
         function processHistoryContent(filesData) {
+            updateMoveAllDoneButtonUI();
             const container = document.getElementById('card_container');
             container.innerHTML = '';
             window.allParsedData = {};
@@ -3476,21 +3633,25 @@
                     }
                 }
 
+                const encodedFileName = encodeURIComponent(fileName);
+                const moveDoneBtnHtml = `<button class="btn-move-done${fileData.movedDone ? ' is-done' : ''}" data-file="${escapeHtmlText(fileName)}" onclick="moveHistoryFileToDone('${encodedFileName}', this, event)" ${fileData.movedDone ? 'disabled' : ''} title="${fileData.movedDone ? escapeHtmlText('Đã chuyển tới: ' + (fileData.doneDest || 'Done')) : 'Chuyển file history này (kèm thư mục backup nếu có) vào thư mục Done tương ứng'}">${fileData.movedDone ? '✓ Đã chuyển Done' : '📦 Chuyển Done'}</button>`;
+
                 if (meta.hasResult || meta.startRaw) {
                     headerHtml += `
                     <div class="dp-summary-card">
                         <!-- Nút xóa file (Góc phải trên) -->
-                        <button class="btn-delete-file" onclick="deleteFileByName('${fileName}', event)" style="position: absolute; top: 12px; right: 12px; cursor: pointer; background: none; border: none; padding: 0.25rem; color: var(--error); opacity: 0.6; transition: all 0.2s;" title="Xóa file này khỏi danh sách">
+                        <button class="btn-delete-file" onclick="deleteFileByName('${fileName.replace(/'/g, "\\'")}', event)" style="position: absolute; top: 12px; right: 12px; cursor: pointer; background: none; border: none; padding: 0.25rem; color: var(--error); opacity: 0.6; transition: all 0.2s;" title="Xóa file này khỏi danh sách">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="3 6 5 6 21 6"></polyline>
                                 <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                             </svg>
                         </button>
-                        <div style="color: var(--accent); font-weight: bold; font-size: 0.95rem; margin-bottom: 0.75rem; text-align: center; border-bottom: 1px dashed var(--border-color); padding-bottom: 0.5rem; padding-right: 25px; word-break: break-all; display: flex; align-items: center; justify-content: center; gap: 0.35rem;">
-                            <span>📁 ${fileName}</span>
+                        <div style="color: var(--accent); font-weight: bold; font-size: 0.95rem; margin-bottom: 0.75rem; text-align: center; border-bottom: 1px dashed var(--border-color); padding-bottom: 0.5rem; padding-right: 25px; word-break: break-all; display: flex; align-items: center; justify-content: center; gap: 0.4rem; flex-wrap: wrap;">
+                            <span>📁 ${escapeHtmlText(fileName)}</span>
                             <button class="btn-copy-header" onclick="copyFileNameNoExt('${fileName.replace(/'/g, "\\'")}', this, event)" title="Copy tên file history (không có đuôi .txt)">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                             </button>
+                            ${moveDoneBtnHtml}
                         </div>
                         <div style="display: flex; justify-content: space-around; align-items: center; margin-bottom: 0.75rem;">
                             <div style="text-align: center;">
@@ -3510,6 +3671,23 @@
                             <div>⏱ Bắt đầu: <span class="dp-summary-val">${startTime}</span></div>
                             <div>⌛ Tổng: <span class="dp-summary-dur">${duration}</span></div>
                             <div>🏁 Xong: <span class="dp-summary-val">${endTime}</span></div>
+                        </div>
+                    </div>`;
+                } else {
+                    headerHtml += `
+                    <div class="dp-summary-card" style="padding: 0.65rem 2.2rem 0.65rem 1rem;">
+                        <button class="btn-delete-file" onclick="deleteFileByName('${fileName.replace(/'/g, "\\'")}', event)" style="position: absolute; top: 10px; right: 10px; cursor: pointer; background: none; border: none; padding: 0.25rem; color: var(--error); opacity: 0.6; transition: all 0.2s;" title="Xóa file này khỏi danh sách">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                        </button>
+                        <div style="color: var(--accent); font-weight: bold; font-size: 0.92rem; display: flex; align-items: center; justify-content: center; gap: 0.4rem; flex-wrap: wrap;">
+                            <span>📁 ${escapeHtmlText(fileName)}</span>
+                            <button class="btn-copy-header" onclick="copyFileNameNoExt('${fileName.replace(/'/g, "\\'")}', this, event)" title="Copy tên file history (không có đuôi .txt)">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                            </button>
+                            ${moveDoneBtnHtml}
                         </div>
                     </div>`;
                 }
