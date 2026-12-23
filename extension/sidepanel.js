@@ -3,15 +3,11 @@
 (() => {
     const DEFAULT_WS_URL = 'ws://127.0.0.1:5055/ws';
     const STORAGE_GRADE = 'mep_selected_grade_v1';
-    const STORAGE_PROMPT = 'mep_prompt_template_v2';
+    const STORAGE_PROMPT = 'mep_prompt_template_v4';
+    const STORAGE_CHROME_PROMPT = 'mep_prompt_v4';
+    const STORAGE_INCLUDE_FILENAME = 'mep_include_filename_prompt_v1';
     const STORAGE_GEMINI_COUNT = 'mep_gemini_tab_count_v2';
     const THEME_KEY = 'mep_theme_v1';
-
-    const DEFAULT_PROMPT_BODY =
-`1. @math-question-editor đọc ảnh/đề và biên tập chuẩn quy định.
-2. @knowledge-checker kiểm định ngầm mốc SGK KNTT & KCT, tự sửa trực tiếp vào bài.
-3. @latex-hinh-ve xuất mã TikZ Mục 5 theo đề và lời giải đã chốt.
-Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
 
     let wsUrl = DEFAULT_WS_URL;
     let apiBase = 'http://127.0.0.1:5055';
@@ -96,7 +92,22 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
     }
 
     function buildDefaultPrompt(grade) {
-        return `Lớp ${grade} - Chạy quy trình 3 bước (không xuất báo cáo kiểm tra):\n${DEFAULT_PROMPT_BODY}`;
+        return `Lớp ${grade} - Chạy quy trình 3 bước (không xuất báo cáo kiểm tra):\n` +
+            `1. @math-question-editor đọc ảnh/đề và biên tập chuẩn quy định.\n` +
+            `2. @knowledge-checker-${grade} kiểm định ngầm mốc SGK Toán ${grade} KNTT và chuẩn hóa văn phong SGK, tự sửa trực tiếp vào bài.\n` +
+            `3. @latex-hinh-ve xuất mã TikZ Mục 5 theo đề và lời giải đã chốt.\n` +
+            `Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
+    }
+
+    function buildEffectivePrompt(rawPrompt) {
+        const base = String(rawPrompt || '').trim();
+        if (!base) return '';
+        const chk = el('include_filename_prompt_checkbox');
+        const fnameEl = el('history_filename_input');
+        const includeFile = !!(chk && chk.checked);
+        const fname = fnameEl ? fnameEl.value.trim().replace(/\.txt$/i, '').trim() : '';
+        if (!includeFile || !fname || /Tên file\s*\/\s*Kho/i.test(base)) return base;
+        return `${base}\nTên file / Kho ngân hàng câu hỏi (tham khảo phạm vi kiến thức): ${fname}`;
     }
 
     function updateGradeButtonsUI(grade) {
@@ -109,7 +120,7 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
     function savePromptToStorage() {
         const val = el('gemini_prompt_input').value;
         try { localStorage.setItem(STORAGE_PROMPT, val); } catch (_) {}
-        try { chrome.storage.local.set({ mep_prompt: val }); } catch (_) {}
+        try { chrome.storage.local.set({ [STORAGE_CHROME_PROMPT]: val }); } catch (_) {}
     }
 
     function selectGrade(grade) {
@@ -120,14 +131,22 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
 
         const ta = el('gemini_prompt_input');
         const cur = (ta.value || '').trim();
-        if (!cur) ta.value = buildDefaultPrompt(grade);
-        else if (/^Lớp\s+(?:\[x\]|\d+)/im.test(cur)) {
-            ta.value = cur.replace(/^Lớp\s+(?:\[x\]|\d+)/im, `Lớp ${grade}`);
-        } else if (/^Câu hỏi thuộc khối lớp\s+[^\n]*/im.test(cur)) {
-            ta.value = cur.replace(/^Câu hỏi thuộc khối lớp\s+[^\n]*/im, `Lớp ${grade} - Chạy quy trình 3 bước (không xuất báo cáo kiểm tra):`);
+        let nextVal = '';
+        if (!cur) {
+            nextVal = buildDefaultPrompt(grade);
         } else {
-            ta.value = `Lớp ${grade} - Chạy quy trình 3 bước (không xuất báo cáo kiểm tra):\n${cur}`;
+            nextVal = cur;
+            if (/^Lớp\s+(?:\[x\]|\d+)/im.test(nextVal)) {
+                nextVal = nextVal.replace(/^Lớp\s+(?:\[x\]|\d+)/im, `Lớp ${grade}`);
+            } else if (/^Câu hỏi thuộc khối lớp\s+[^\n]*/im.test(nextVal)) {
+                nextVal = nextVal.replace(/^Câu hỏi thuộc khối lớp\s+[^\n]*/im, `Lớp ${grade} - Chạy quy trình 3 bước (không xuất báo cáo kiểm tra):`);
+            } else {
+                nextVal = `Lớp ${grade} - Chạy quy trình 3 bước (không xuất báo cáo kiểm tra):\n${nextVal}`;
+            }
+            nextVal = nextVal.replace(/@knowledge-checker(?:-(?:\[x\]|\d+))?\b/gi, `@knowledge-checker-${grade}`);
+            nextVal = nextVal.replace(/SGK\s+Toán\s+(?:\[x\]|\d+)\b/gi, `SGK Toán ${grade}`);
         }
+        ta.value = nextVal;
         savePromptToStorage();
     }
 
@@ -581,7 +600,7 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
     }
 
     function setControlsLocked(locked) {
-        ['batchRunBtn', 'singleRunBtn', 'testLmsBtn', 'quickEditBtn', 'reedit_mode_checkbox', 'reedit_folder_input', 'auto_retry_failed_checkbox', 'parseAndFillManualBtn', 'fillParsedByIdBtn', 'refillParsedLmsBtn'].forEach((id) => {
+        ['batchRunBtn', 'singleRunBtn', 'testLmsBtn', 'quickEditBtn', 'reedit_mode_checkbox', 'reedit_folder_input', 'auto_retry_failed_checkbox', 'include_filename_prompt_checkbox', 'parseAndFillManualBtn', 'fillParsedByIdBtn', 'refillParsedLmsBtn'].forEach((id) => {
             const node = el(id);
             if (node) node.disabled = locked;
         });
@@ -889,11 +908,16 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
             status.textContent = '⚠️ Nhập tên thư mục backup!';
             return;
         }
-        const prompt = el('gemini_prompt_input').value.trim();
-        if (!prompt) {
+        const rawPrompt = el('gemini_prompt_input').value.trim();
+        if (!rawPrompt) {
             status.style.color = 'var(--err)';
             status.textContent = '⚠️ Prompt đang trống!';
             return;
+        }
+        const prompt = buildEffectivePrompt(rawPrompt);
+        if (prompt !== rawPrompt) {
+            const attachName = el('history_filename_input').value.trim().replace(/\.txt$/i, '').trim();
+            addConsoleLog(`📎 Đính kèm tên file/Kho vào Prompt: ${attachName}`, 'INFO');
         }
 
         unlockAudioContext();
@@ -1182,7 +1206,7 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
             savePromptToStorage();
         });
         el('copyPromptBtn').addEventListener('click', () => {
-            const txt = el('gemini_prompt_input').value || buildDefaultPrompt(currentGrade);
+            const txt = buildEffectivePrompt(el('gemini_prompt_input').value || buildDefaultPrompt(currentGrade));
             navigator.clipboard.writeText(txt).then(() => {
                 const btn = el('copyPromptBtn');
                 const old = btn.textContent;
@@ -1204,6 +1228,13 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
         el('reedit_mode_checkbox').addEventListener('change', (e) => {
             el('reedit_folder_container').style.display = e.target.checked ? 'block' : 'none';
         });
+        if (el('include_filename_prompt_checkbox')) {
+            el('include_filename_prompt_checkbox').addEventListener('change', (e) => {
+                const checked = !!e.target.checked;
+                try { localStorage.setItem(STORAGE_INCLUDE_FILENAME, checked ? 'true' : 'false'); } catch (_) {}
+                try { chrome.storage.local.set({ mep_include_filename_prompt: checked }); } catch (_) {}
+            });
+        }
 
         el('batchRunBtn').addEventListener('click', () => {
             if (batchRunning) return;
@@ -1621,12 +1652,17 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
         setGeminiWorkMode(geminiWorkMode, false);
         if (el('reedit_mode_checkbox')) el('reedit_mode_checkbox').checked = false;
         if (el('auto_retry_failed_checkbox')) el('auto_retry_failed_checkbox').checked = false;
+        if (el('include_filename_prompt_checkbox')) {
+            el('include_filename_prompt_checkbox').checked = (() => {
+                try { return localStorage.getItem(STORAGE_INCLUDE_FILENAME) === 'true'; } catch (_) { return false; }
+            })();
+        }
         if (el('reedit_folder_container')) el('reedit_folder_container').style.display = 'none';
         initDelayedTooltips();
         const savedPrompt = (() => { try { return localStorage.getItem(STORAGE_PROMPT); } catch (_) { return ''; } })();
         el('gemini_prompt_input').value = savedPrompt && savedPrompt.trim() ? savedPrompt : buildDefaultPrompt(currentGrade);
 
-        chrome.storage.local.get(['mep_ws_url', 'mep_theme', 'mep_grade', 'mep_prompt', 'mep_gemini_work_mode'], (res) => {
+        chrome.storage.local.get(['mep_ws_url', 'mep_theme', 'mep_grade', STORAGE_CHROME_PROMPT, 'mep_gemini_work_mode', 'mep_include_filename_prompt'], (res) => {
             if (res && res.mep_ws_url) {
                 wsUrl = res.mep_ws_url;
                 apiBase = wsToHttpBase(wsUrl);
@@ -1636,8 +1672,13 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
                 currentGrade = parseInt(res.mep_grade, 10) || 8;
                 updateGradeButtonsUI(currentGrade);
             }
-            if (res && res.mep_prompt && res.mep_prompt.trim()) {
-                el('gemini_prompt_input').value = res.mep_prompt;
+            if (res && typeof res.mep_include_filename_prompt === 'boolean' && el('include_filename_prompt_checkbox')) {
+                el('include_filename_prompt_checkbox').checked = res.mep_include_filename_prompt;
+            }
+            if (res && res[STORAGE_CHROME_PROMPT] && res[STORAGE_CHROME_PROMPT].trim()) {
+                el('gemini_prompt_input').value = res[STORAGE_CHROME_PROMPT];
+            } else {
+                el('gemini_prompt_input').value = savedPrompt && savedPrompt.trim() ? savedPrompt : buildDefaultPrompt(currentGrade);
             }
             if (res && typeof res.mep_gemini_work_mode === 'boolean') {
                 setGeminiWorkMode(res.mep_gemini_work_mode, false);

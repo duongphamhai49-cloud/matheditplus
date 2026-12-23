@@ -250,17 +250,74 @@
 
     function formatRomanNumerals(text) {
         if (!text) return '';
-        const romanPattern = '(?:XVIII|VIII|XVII|XXII|XIII|XIV|XVI|XIX|III|VII|XII|XXI|II|IV|VI|IX|XI|XV|XX|I|V|X)';
-        text = text.replace(new RegExp(`(?:\\$|\\\\\\()(${romanPattern})(?:\\$|\\\\\\))`, 'g'), '$\\text{$1}$');
-        const parts = text.split(/(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\$[^\$\n]+?\$|\\\(.*?\\\))/g);
-        const romanRegex = new RegExp(`(?<![\\\\\\p{L}\\d])(${romanPattern})(?![\\p{L}\\d])`, 'gu');
+        const multiRoman = '(?:XVIII|VIII|XVII|XXII|XIII|XIV|XVI|XIX|III|VII|XII|XXI|II|IV|VI|IX|XI|XV|XX)';
+        const singleRoman = '(?:I|V|X)';
+        const allRoman = `(?:${multiRoman}|${singleRoman})`;
+
+        const romanPrefixRe = /(?:^|[\s(\[{"'“‘,;:])(?:chương|phần|mục|thế\s+k[ỉỷ]|qu[ýí]|góc\s+phần\s+tư(?:\s+thứ)?|phần\s+tư(?:\s+thứ)?|học\s+k[ìỳ]|k[ìỳ]|đợt|giai\s+đoạn|loại|hạng|cấp|bậc|tổ|đội|nhóm|khu(?:\s+vực)?|xưởng|phân\s+xưởng|nhà\s+máy|dây\s+chuyền|bể|vòi|thùng|lô|kho|máy|xe|tàu|ca|vụ|vòng|hiệp|bảng|nhánh|lần(?:\s+thứ)?|cách|trường\s+hợp|dạng|tầng|phòng|chữ\s+số\s+la\s+mã|số\s+la\s+mã|kí\s+hiệu\s+la\s+mã)\s+$/iu;
+        const nonRomanPrefixRe = /(?:^|[\s(\[{"'“‘,;:])(?:điểm|trung\s+điểm|giao\s+điểm|tâm|đỉnh|chân|hình\s+chiếu|đường\s+thẳng|đoạn\s+thẳng|đoạn\s+thằng|tia|cạnh|góc|tam\s+giác|tứ\s+giác|đường\s+tròn|mặt\s+cầu|mặt\s+phẳng|vectơ|véc\s*tơ|tại|qua|đi\s+qua|cắt|gọi|lấy|thể\s+tích|vận\s+tốc|cường\s+độ|điện\s+áp|hiệu\s+điện\s+thế|biến\s+cố|tập\s+hợp|siêu\s+thị|cửa\s+hàng|hãng|công\s+ty|nhãn\s+hàng|thương\s+hiệu|chất|dung\s+dịch|kim\s+loại)\s+$/iu;
+        const afterRomanListRe = /\$\\text\{(?:XVIII|VIII|XVII|XXII|XIII|XIV|XVI|XIX|III|VII|XII|XXI|II|IV|VI|IX|XI|XV|XX|I|V|X)\}\$\s*(?:,|;|và|hay|hoặc|–|-|đến|tới)\s*$/iu;
+        const beforeMultiRomanListRe = new RegExp(`^\\s*(?:,|;|và|hay|hoặc|–|-|đến|tới)\\s*(?:\\$\\\\text\\{|\\$|\\\\\\()?${multiRoman}(?:\\}\\$|\\$|\\\\\\))?(?![\\p{L}\\d])`, 'u');
+
+        const isSingleLetterRomanContext = (before, after) => {
+            if (nonRomanPrefixRe.test(before)) return false;
+            if (/^\s*[\(\[\{=<>+\-*/^_]/.test(after)) return false;
+            if (romanPrefixRe.test(before)) return true;
+            if (afterRomanListRe.test(before)) return true;
+            if (beforeMultiRomanListRe.test(after)) return true;
+            return false;
+        };
+
+        const isMultiLetterRomanContext = (before, after) => {
+            if (nonRomanPrefixRe.test(before)) return false;
+            if (/^\s*[\(\[=<>^_]/.test(after)) return false;
+            return true;
+        };
+
+        // Bước 1: Chỉ đổi $I$/$V$/$X$ sang $\text{...}$ khi có ngữ cảnh số La Mã rõ ràng; bảo vệ điểm hình học $I$, tâm $I$, thể tích $V$, nhãn $X$
+        const mathRomanRe = new RegExp(`(\\$|\\\\\\()(${allRoman})(\\$|\\\\\\))`, 'g');
+        let step1Out = '';
+        let step1Last = 0;
+        let m1;
+        while ((m1 = mathRomanRe.exec(text)) !== null) {
+            const [match, openDelim, roman, closeDelim] = m1;
+            step1Out += text.slice(step1Last, m1.index);
+            const validPair = (openDelim === '$' && closeDelim === '$') || (openDelim === '\\(' && closeDelim === '\\)');
+            const before = step1Out;
+            const after = text.slice(m1.index + match.length);
+            const shouldConvert = validPair && (roman.length === 1
+                ? isSingleLetterRomanContext(before, after)
+                : isMultiLetterRomanContext(before, after));
+            step1Out += shouldConvert ? `$\\text{${roman}}$` : match;
+            step1Last = m1.index + match.length;
+        }
+        step1Out += text.slice(step1Last);
+
+        // Bước 2: Xử lí số La Mã trần nằm ngoài khối toán $...$
+        const parts = step1Out.split(/(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\$[^\$\n]+?\$|\\\(.*?\\\))/g);
+        const bareRomanRe = new RegExp(`(?<![\\\\\\p{L}\\d])(${allRoman})(?![\\p{L}\\d])`, 'gu');
         for (let i = 0; i < parts.length; i += 2) {
-            parts[i] = parts[i].replace(romanRegex, (match, _r, offset, fullStr) => {
-                const before = fullStr.substring(0, offset);
-                if (/(?:điểm|đường\s+thẳng|đoạn\s+thẳng)\s+$/i.test(before)) return match;
-                if (/^\s*\(/.test(fullStr.substring(offset + match.length))) return match;
-                return `$\\text{${match}}$`;
-            });
+            const seg = parts[i];
+            const prevTail = i > 0 ? parts[i - 1] : '';
+            const nextHead = i + 1 < parts.length ? parts[i + 1] : '';
+            let out = '';
+            let lastIdx = 0;
+            let m2;
+            bareRomanRe.lastIndex = 0;
+            while ((m2 = bareRomanRe.exec(seg)) !== null) {
+                const match = m2[0];
+                const roman = m2[1];
+                out += seg.slice(lastIdx, m2.index);
+                const before = prevTail + out;
+                const after = seg.slice(m2.index + match.length) + nextHead;
+                const shouldConvert = roman.length === 1
+                    ? isSingleLetterRomanContext(before, after)
+                    : isMultiLetterRomanContext(before, after);
+                out += shouldConvert ? `$\\text{${roman}}$` : match;
+                lastIdx = m2.index + match.length;
+            }
+            out += seg.slice(lastIdx);
+            parts[i] = out;
         }
         return parts.join('');
     }
@@ -464,7 +521,7 @@
 
         const questionText = extractSec(/(?<!#)###(?!#)\s*(?:mục|câu)?\s*1\b/i, /(?<!#)###(?!#)\s*(?:mục|câu)?\s*2\b/i);
         const hintText = extractSec(/(?<!#)###(?!#)\s*(?:mục|câu)?\s*2\b/i, /(?<!#)###(?!#)\s*(?:mục|câu)?\s*3\b/i);
-        const solText = extractSec(/(?<!#)###(?!#)\s*(?:mục|câu)?\s*3\b/i, /(?<!#)###(?!#)\s*(?:mục|câu)?\s*[45](?:\b|\.)|(?:^|\n)\s*[-*]\s*\*\*(?:Chương|Bài|ID KCT|Độ khó)/i);
+        const solText = extractSec(/(?<!#)###(?!#)\s*(?:mục|câu)?\s*3\b/i, /(?<!#)###(?!#)\s*(?:mục|câu)?\s*[45](?:\b|\.)|(?:^|\n)\s*[-*]\s*\*\*(?:Chương|Bài|Độ khó|Động từ|Thẻ thực|ID KCT)/i);
         const metadataList = extractSection4Metadata(inputRaw);
         const tikzLatex = extractRawLatexSection5(inputRaw);
 
@@ -478,7 +535,7 @@
         const diffVal = findMetaVal(/độ\s*khó|mức\s*độ/i) || ((rawText.match(/(?:^|\n)\s*[-*]\s*\*\*Độ khó:\*\*\s*(.*)/i) || [])[1] || '').trim();
         const iidVal = findMetaVal(/iid|id\s*kct/i);
         const verbVal = findMetaVal(/động\s*từ|năng\s*lực/i);
-        const tagVal = findMetaVal(/thẻ|tag/i);
+        const tagVal = findMetaVal(/thẻ|tag|thực\s*tế|thực\s*tiễn/i);
         const chapterVal = findMetaVal(/^chương\b/i);
         const lessonVal = findMetaVal(/^bài\b/i);
         const kctContentVal = findMetaVal(/nội\s*dung\s*kct|yêu\s*cầu\s*cần\s*đạt/i);

@@ -1081,6 +1081,13 @@
                     <button type="button" class="grade-btn" data-grade="11" onclick="selectGrade(11)">Lớp 11</button>
                     <button type="button" class="grade-btn" data-grade="12" onclick="selectGrade(12)">Lớp 12</button>
                 </div>
+                <div style="display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap;">
+                    <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; cursor:pointer; user-select:none;">
+                        <input type="checkbox" id="dash_include_filename_chk" onchange="saveDashFilenameOpt()">
+                        Kèm tên file / Kho vào Prompt
+                    </label>
+                    <input type="text" id="dash_filename_input" placeholder="VD: CHƯƠNG 3. TỨ GIÁC - BÀI 1 hoặc CKI.7..." style="flex:1; min-width:220px; font-size:12px; padding:5px 9px;" oninput="saveDashFilenameOpt()">
+                </div>
                 <div id="prompt_editor_wrap" style="display: none; margin-top: 6px;">
                     <textarea id="gemini_prompt_input" class="mono" rows="5" oninput="savePromptToStorage()"></textarea>
                     <div style="display:flex; justify-content:flex-end; margin-top:8px;">
@@ -1138,13 +1145,9 @@
     <script>
         const API_BASE = (location.protocol.startsWith('http') && location.host) ? location.origin : 'http://127.0.0.1:5055';
         const STORAGE_GRADE = 'mep_selected_grade_v1';
-        const STORAGE_PROMPT = 'mep_prompt_template_v2';
-
-        const DEFAULT_PROMPT_BODY =
-`1. @math-question-editor đọc ảnh/đề và biên tập chuẩn quy định.
-2. @knowledge-checker kiểm định ngầm mốc SGK KNTT & KCT, tự sửa trực tiếp vào bài.
-3. @latex-hinh-ve xuất mã TikZ Mục 5 theo đề và lời giải đã chốt.
-Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
+        const STORAGE_PROMPT = 'mep_prompt_template_v4';
+        const STORAGE_INCLUDE_FILENAME = 'mep_include_filename_prompt_v1';
+        const STORAGE_DASH_FILENAME = 'mep_dash_filename_v1';
 
         let currentGrade = parseInt(localStorage.getItem(STORAGE_GRADE) || '8', 10);
         if (isNaN(currentGrade) || currentGrade < 6 || currentGrade > 12) currentGrade = 8;
@@ -1156,7 +1159,31 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
         window._tikzPendingPromises = new Map();
 
         function buildDefaultPrompt(grade) {
-            return `Lớp ${grade} - Chạy quy trình 3 bước (không xuất báo cáo kiểm tra):\n${DEFAULT_PROMPT_BODY}`;
+            return `Lớp ${grade} - Chạy quy trình 3 bước (không xuất báo cáo kiểm tra):\n` +
+                `1. @math-question-editor đọc ảnh/đề và biên tập chuẩn quy định.\n` +
+                `2. @knowledge-checker-${grade} kiểm định ngầm mốc SGK Toán ${grade} KNTT và chuẩn hóa văn phong SGK, tự sửa trực tiếp vào bài.\n` +
+                `3. @latex-hinh-ve xuất mã TikZ Mục 5 theo đề và lời giải đã chốt.\n` +
+                `Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
+        }
+
+        function saveDashFilenameOpt() {
+            const chk = document.getElementById('dash_include_filename_chk');
+            const inp = document.getElementById('dash_filename_input');
+            try {
+                if (chk) localStorage.setItem(STORAGE_INCLUDE_FILENAME, chk.checked ? 'true' : 'false');
+                if (inp) localStorage.setItem(STORAGE_DASH_FILENAME, inp.value || '');
+            } catch (_) {}
+        }
+
+        function buildEffectivePrompt(rawPrompt) {
+            const base = String(rawPrompt || '').trim();
+            if (!base) return '';
+            const chk = document.getElementById('dash_include_filename_chk');
+            const inp = document.getElementById('dash_filename_input');
+            const includeFile = !!(chk && chk.checked);
+            const fname = inp ? inp.value.trim().replace(/\.txt$/i, '').trim() : '';
+            if (!includeFile || !fname || /Tên file\s*\/\s*Kho/i.test(base)) return base;
+            return `${base}\nTên file / Kho ngân hàng câu hỏi (tham khảo phạm vi kiến thức): ${fname}`;
         }
 
         function updateGradeButtonsUI(grade) {
@@ -1173,15 +1200,22 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
 
             const ta = document.getElementById('gemini_prompt_input');
             const cur = (ta.value || '').trim();
+            let nextVal = '';
             if (!cur) {
-                ta.value = buildDefaultPrompt(grade);
-            } else if (/^Lớp\s+(?:\[x\]|\d+)/im.test(cur)) {
-                ta.value = cur.replace(/^Lớp\s+(?:\[x\]|\d+)/im, `Lớp ${grade}`);
-            } else if (/^Câu hỏi thuộc khối lớp\s+[^\n]*/im.test(cur)) {
-                ta.value = cur.replace(/^Câu hỏi thuộc khối lớp\s+[^\n]*/im, `Lớp ${grade} - Chạy quy trình 3 bước (không xuất báo cáo kiểm tra):`);
+                nextVal = buildDefaultPrompt(grade);
             } else {
-                ta.value = `Lớp ${grade} - Chạy quy trình 3 bước (không xuất báo cáo kiểm tra):\n${cur}`;
+                nextVal = cur;
+                if (/^Lớp\s+(?:\[x\]|\d+)/im.test(nextVal)) {
+                    nextVal = nextVal.replace(/^Lớp\s+(?:\[x\]|\d+)/im, `Lớp ${grade}`);
+                } else if (/^Câu hỏi thuộc khối lớp\s+[^\n]*/im.test(nextVal)) {
+                    nextVal = nextVal.replace(/^Câu hỏi thuộc khối lớp\s+[^\n]*/im, `Lớp ${grade} - Chạy quy trình 3 bước (không xuất báo cáo kiểm tra):`);
+                } else {
+                    nextVal = `Lớp ${grade} - Chạy quy trình 3 bước (không xuất báo cáo kiểm tra):\n${nextVal}`;
+                }
+                nextVal = nextVal.replace(/@knowledge-checker(?:-(?:\[x\]|\d+))?\b/gi, `@knowledge-checker-${grade}`);
+                nextVal = nextVal.replace(/SGK\s+Toán\s+(?:\[x\]|\d+)\b/gi, `SGK Toán ${grade}`);
             }
+            ta.value = nextVal;
             savePromptToStorage();
         }
 
@@ -1207,7 +1241,8 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
 
         function copyDashboardPrompt(btn) {
             const ta = document.getElementById('gemini_prompt_input');
-            const text = (ta && ta.value) ? ta.value : buildDefaultPrompt(currentGrade);
+            const raw = (ta && ta.value) ? ta.value : buildDefaultPrompt(currentGrade);
+            const text = buildEffectivePrompt(raw);
             navigator.clipboard.writeText(text).then(() => {
                 if (!btn) return;
                 const labelEl = btn.querySelector('span');
@@ -1229,6 +1264,10 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
             document.getElementById('gemini_prompt_input').value = savedPrompt && savedPrompt.trim()
                 ? savedPrompt
                 : buildDefaultPrompt(currentGrade);
+            const chk = document.getElementById('dash_include_filename_chk');
+            const inp = document.getElementById('dash_filename_input');
+            if (chk) chk.checked = localStorage.getItem(STORAGE_INCLUDE_FILENAME) === 'true';
+            if (inp) inp.value = localStorage.getItem(STORAGE_DASH_FILENAME) || '';
         }
 
         // ==========================================
@@ -1352,7 +1391,7 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
             }
             if (k.includes('iid') || k.includes('id kct') || k.startsWith('id ')) return { cls: 'meta-iid', isCtx: false, full: false, label: 'IID' };
             if (k.includes('động từ') || k.includes('năng lực')) return { cls: 'meta-verb', isCtx: false, full: false, label: 'Động từ', splitVerbs: true };
-            if (k.includes('thẻ') || k.includes('tag') || k.includes('thực tiễn')) return { cls: 'meta-tag', isCtx: false, full: false, label: 'Thẻ' };
+            if (k.includes('thẻ') || k.includes('tag') || k.includes('thực tế') || k.includes('thực tiễn')) return { cls: 'meta-tag', isCtx: false, full: false, label: 'Thẻ thực tế' };
             if (k.includes('nội dung kct') || k.includes('yêu cầu cần đạt') || k === 'kct') return { cls: 'meta-kct', isCtx: true, full: true, label: 'KCT' };
             if (k.includes('chương') || k.includes('bài') || k.includes('chủ đề')) return { cls: 'meta-chapter', isCtx: true, full: false, label: key };
             const isLong = (value || '').length > 42;
@@ -1528,17 +1567,72 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
 
         function formatRomanNumerals(text) {
             if (!text) return '';
-            const romanPattern = '(?:XVIII|VIII|XVII|XXII|XIII|XIV|XVI|XIX|III|VII|XII|XXI|II|IV|VI|IX|XI|XV|XX|I|V|X)';
-            text = text.replace(new RegExp(`(?:\\$|\\\\\\()(${romanPattern})(?:\\$|\\\\\\))`, 'g'), '$\\text{$1}$');
-            const parts = text.split(/(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\$[^\$\n]+?\$|\\\(.*?\\\))/g);
-            const romanRegex = new RegExp(`(?<![\\\\\\p{L}\\d])(${romanPattern})(?![\\p{L}\\d])`, 'gu');
+            const multiRoman = '(?:XVIII|VIII|XVII|XXII|XIII|XIV|XVI|XIX|III|VII|XII|XXI|II|IV|VI|IX|XI|XV|XX)';
+            const singleRoman = '(?:I|V|X)';
+            const allRoman = `(?:${multiRoman}|${singleRoman})`;
+
+            const romanPrefixRe = /(?:^|[\s(\[{"'“‘,;:])(?:chương|phần|mục|thế\s+k[ỉỷ]|qu[ýí]|góc\s+phần\s+tư(?:\s+thứ)?|phần\s+tư(?:\s+thứ)?|học\s+k[ìỳ]|k[ìỳ]|đợt|giai\s+đoạn|loại|hạng|cấp|bậc|tổ|đội|nhóm|khu(?:\s+vực)?|xưởng|phân\s+xưởng|nhà\s+máy|dây\s+chuyền|bể|vòi|thùng|lô|kho|máy|xe|tàu|ca|vụ|vòng|hiệp|bảng|nhánh|lần(?:\s+thứ)?|cách|trường\s+hợp|dạng|tầng|phòng|chữ\s+số\s+la\s+mã|số\s+la\s+mã|kí\s+hiệu\s+la\s+mã)\s+$/iu;
+            const nonRomanPrefixRe = /(?:^|[\s(\[{"'“‘,;:])(?:điểm|trung\s+điểm|giao\s+điểm|tâm|đỉnh|chân|hình\s+chiếu|đường\s+thẳng|đoạn\s+thẳng|đoạn\s+thằng|tia|cạnh|góc|tam\s+giác|tứ\s+giác|đường\s+tròn|mặt\s+cầu|mặt\s+phẳng|vectơ|véc\s*tơ|tại|qua|đi\s+qua|cắt|gọi|lấy|thể\s+tích|vận\s+tốc|cường\s+độ|điện\s+áp|hiệu\s+điện\s+thế|biến\s+cố|tập\s+hợp|siêu\s+thị|cửa\s+hàng|hãng|công\s+ty|nhãn\s+hàng|thương\s+hiệu|chất|dung\s+dịch|kim\s+loại)\s+$/iu;
+            const afterRomanListRe = /\$\\text\{(?:XVIII|VIII|XVII|XXII|XIII|XIV|XVI|XIX|III|VII|XII|XXI|II|IV|VI|IX|XI|XV|XX|I|V|X)\}\$\s*(?:,|;|và|hay|hoặc|–|-|đến|tới)\s*$/iu;
+            const beforeMultiRomanListRe = new RegExp(`^\\s*(?:,|;|và|hay|hoặc|–|-|đến|tới)\\s*(?:\\$\\\\text\\{|\\$|\\\\\\()?${multiRoman}(?:\\}\\$|\\$|\\\\\\))?(?![\\p{L}\\d])`, 'u');
+
+            const isSingleLetterRomanContext = (before, after) => {
+                if (nonRomanPrefixRe.test(before)) return false;
+                if (/^\s*[\(\[\{=<>+\-*/^_]/.test(after)) return false;
+                if (romanPrefixRe.test(before)) return true;
+                if (afterRomanListRe.test(before)) return true;
+                if (beforeMultiRomanListRe.test(after)) return true;
+                return false;
+            };
+
+            const isMultiLetterRomanContext = (before, after) => {
+                if (nonRomanPrefixRe.test(before)) return false;
+                if (/^\s*[\(\[=<>^_]/.test(after)) return false;
+                return true;
+            };
+
+            const mathRomanRe = new RegExp(`(\\$|\\\\\\()(${allRoman})(\\$|\\\\\\))`, 'g');
+            let step1Out = '';
+            let step1Last = 0;
+            let m1;
+            while ((m1 = mathRomanRe.exec(text)) !== null) {
+                const [match, openDelim, roman, closeDelim] = m1;
+                step1Out += text.slice(step1Last, m1.index);
+                const validPair = (openDelim === '$' && closeDelim === '$') || (openDelim === '\\(' && closeDelim === '\\)');
+                const before = step1Out;
+                const after = text.slice(m1.index + match.length);
+                const shouldConvert = validPair && (roman.length === 1
+                    ? isSingleLetterRomanContext(before, after)
+                    : isMultiLetterRomanContext(before, after));
+                step1Out += shouldConvert ? `$\\text{${roman}}$` : match;
+                step1Last = m1.index + match.length;
+            }
+            step1Out += text.slice(step1Last);
+
+            const parts = step1Out.split(/(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\$[^\$\n]+?\$|\\\(.*?\\\))/g);
+            const bareRomanRe = new RegExp(`(?<![\\\\\\p{L}\\d])(${allRoman})(?![\\p{L}\\d])`, 'gu');
             for (let i = 0; i < parts.length; i += 2) {
-                parts[i] = parts[i].replace(romanRegex, (match, _r, offset, fullStr) => {
-                    const before = fullStr.substring(0, offset);
-                    if (/(?:điểm|đường\s+thẳng|đoạn\s+thẳng)\s+$/i.test(before)) return match;
-                    if (/^\s*\(/.test(fullStr.substring(offset + match.length))) return match;
-                    return `$\\text{${match}}$`;
-                });
+                const seg = parts[i];
+                const prevTail = i > 0 ? parts[i - 1] : '';
+                const nextHead = i + 1 < parts.length ? parts[i + 1] : '';
+                let out = '';
+                let lastIdx = 0;
+                let m2;
+                bareRomanRe.lastIndex = 0;
+                while ((m2 = bareRomanRe.exec(seg)) !== null) {
+                    const match = m2[0];
+                    const roman = m2[1];
+                    out += seg.slice(lastIdx, m2.index);
+                    const before = prevTail + out;
+                    const after = seg.slice(m2.index + match.length) + nextHead;
+                    const shouldConvert = roman.length === 1
+                        ? isSingleLetterRomanContext(before, after)
+                        : isMultiLetterRomanContext(before, after);
+                    out += shouldConvert ? `$\\text{${roman}}$` : match;
+                    lastIdx = m2.index + match.length;
+                }
+                out += seg.slice(lastIdx);
+                parts[i] = out;
             }
             return parts.join('');
         }
@@ -1742,7 +1836,7 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
 
             const questionText = extractSec(/(?<!#)###(?!#)\s*(?:mục|câu)?\s*1\b/i, /(?<!#)###(?!#)\s*(?:mục|câu)?\s*2\b/i);
             const hintText = extractSec(/(?<!#)###(?!#)\s*(?:mục|câu)?\s*2\b/i, /(?<!#)###(?!#)\s*(?:mục|câu)?\s*3\b/i);
-            const solText = extractSec(/(?<!#)###(?!#)\s*(?:mục|câu)?\s*3\b/i, /(?<!#)###(?!#)\s*(?:mục|câu)?\s*[45](?:\b|\.)|(?:^|\n)\s*[-*]\s*\*\*(?:Chương|Bài|ID KCT|Độ khó)/i);
+            const solText = extractSec(/(?<!#)###(?!#)\s*(?:mục|câu)?\s*3\b/i, /(?<!#)###(?!#)\s*(?:mục|câu)?\s*[45](?:\b|\.)|(?:^|\n)\s*[-*]\s*\*\*(?:Chương|Bài|Độ khó|Động từ|Thẻ thực|ID KCT)/i);
             const metadataList = extractSection4Metadata(inputRaw);
             const tikzLatex = extractRawLatexSection5(inputRaw);
 
@@ -1756,7 +1850,7 @@ Chỉ trả về duy nhất khung \`\`\`\`markdown ... \`\`\`\` cuối cùng.`;
             const diffVal = findMetaVal(/độ\s*khó|mức\s*độ/i) || ((rawText.match(/(?:^|\n)\s*[-*]\s*\*\*Độ khó:\*\*\s*(.*)/i) || [])[1] || '').trim();
             const iidVal = findMetaVal(/iid|id\s*kct/i);
             const verbVal = findMetaVal(/động\s*từ|năng\s*lực/i);
-            const tagVal = findMetaVal(/thẻ|tag/i);
+            const tagVal = findMetaVal(/thẻ|tag|thực\s*tế|thực\s*tiễn/i);
             const chapterVal = findMetaVal(/^chương\b/i);
             const lessonVal = findMetaVal(/^bài\b/i);
             const kctContentVal = findMetaVal(/nội\s*dung\s*kct|yêu\s*cầu\s*cần\s*đạt/i);
