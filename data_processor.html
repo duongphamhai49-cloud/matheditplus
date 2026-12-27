@@ -126,6 +126,11 @@
             --mep-code-find-bg: rgba(250, 204, 21, 0.48);
             --mep-code-find-active-bg: #f59e0b;
             --mep-code-find-active-fg: #111827;
+            --mep-sync-line-bg: rgba(84, 179, 248, 0.16);
+            --mep-sync-line-hover: rgba(84, 179, 248, 0.08);
+            --mep-sync-math-bg: rgba(247, 190, 29, 0.36);
+            --mep-sync-math-hover: rgba(247, 190, 29, 0.18);
+            --mep-sync-math-border: #d97706;
 
             --bg-color: var(--mep-background);
             --card-bg: var(--mep-surface-lowest);
@@ -210,6 +215,11 @@
             --mep-code-find-bg: rgba(250, 204, 21, 0.32);
             --mep-code-find-active-bg: #f59e0b;
             --mep-code-find-active-fg: #0b1117;
+            --mep-sync-line-bg: rgba(84, 179, 248, 0.18);
+            --mep-sync-line-hover: rgba(84, 179, 248, 0.09);
+            --mep-sync-math-bg: rgba(247, 190, 29, 0.28);
+            --mep-sync-math-hover: rgba(247, 190, 29, 0.14);
+            --mep-sync-math-border: #f7be1d;
         }
 
         *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -1263,9 +1273,6 @@
             gap: 14px;
             align-items: start;
         }
-        @media (max-width: 780px) {
-            .mep-content-grid.is-split { grid-template-columns: 1fr; }
-        }
         .mep-content-raw-col { min-width: 0; width: 100%; }
         .mep-content-view-col { min-width: 0; width: 100%; display: none; }
         .mep-content-grid.is-view .mep-content-raw-col { display: none; }
@@ -1276,9 +1283,140 @@
             position: sticky;
             top: 72px;
         }
-        .mep-content-grid.is-split textarea {
-            overflow-y: hidden !important;
+        .mep-raw-editor-wrap {
+            position: relative;
+            width: 100%;
+        }
+        .mep-raw-hl {
+            display: none;
+        }
+        .mep-content-grid.is-split .mep-raw-editor-wrap {
+            display: grid;
+            position: relative;
+            width: 100%;
+            min-height: 120px;
+            background-color: var(--mep-code-bg);
+            border-radius: var(--mep-radius-md);
+        }
+        .mep-content-grid.is-split .mep-raw-editor-wrap::before {
+            content: "";
+            position: absolute;
+            top: 1px;
+            bottom: 1px;
+            left: 1px;
+            width: 38px;
+            background-color: var(--mep-code-gutter-bg);
+            border-right: 1px solid var(--mep-code-gutter-border);
+            border-radius: calc(var(--mep-radius-md) - 1px) 0 0 calc(var(--mep-radius-md) - 1px);
+            pointer-events: none;
+            z-index: 1;
+        }
+        .mep-content-grid.is-split .mep-raw-hl,
+        .mep-content-grid.is-split .mep-raw-editor-wrap > textarea {
+            grid-area: 1 / 1;
+            width: 100%;
+            min-height: 120px;
+            margin: 0;
+            padding: 10px 12px 10px 44px;
+            border: 1px solid var(--mep-outline-variant);
+            border-radius: var(--mep-radius-md);
+            font-family: var(--mep-font-mono);
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 21px;
+            letter-spacing: 0;
+            word-spacing: 0;
+            tab-size: 2;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+            word-break: normal;
+            font-variant-ligatures: none;
+            font-feature-settings: "liga" 0, "calt" 0;
+            box-sizing: border-box;
+        }
+        .mep-content-grid.is-split .mep-raw-hl {
+            display: block;
+            position: relative;
+            z-index: 2;
+            background: transparent;
+            color: var(--mep-code-text);
+            pointer-events: none;
+            overflow: hidden;
+            user-select: none;
+        }
+        .mep-content-grid.is-split .mep-raw-editor-wrap > textarea {
+            position: relative;
+            z-index: 3;
+            height: 100% !important;
+            overflow: hidden !important;
             resize: none !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            color: transparent !important;
+            -webkit-text-fill-color: transparent;
+            caret-color: var(--mep-code-caret);
+        }
+        .mep-content-grid.is-split .mep-raw-editor-wrap > textarea:focus {
+            background: transparent !important;
+            background-color: transparent !important;
+            border-color: var(--mep-primary);
+            box-shadow: 0 0 0 2px rgba(0, 99, 152, 0.2);
+        }
+        [data-theme="dark"] .mep-content-grid.is-split .mep-raw-editor-wrap > textarea:focus {
+            background: transparent !important;
+            background-color: transparent !important;
+            box-shadow: 0 0 0 2px rgba(84, 179, 248, 0.25);
+        }
+        .mep-content-grid.is-split .mep-raw-editor-wrap > textarea::selection {
+            background-color: var(--mep-code-selection);
+            color: transparent;
+            -webkit-text-fill-color: transparent;
+        }
+        .mep-raw-line {
+            position: relative;
+            display: block;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            min-height: 21px;
+        }
+        .mep-raw-line.is-active {
+            background-color: var(--mep-sync-line-bg);
+            box-shadow: -3px 0 0 var(--mep-sync-line-bg), -6px 0 0 var(--mep-primary), 6px 0 0 var(--mep-sync-line-bg);
+        }
+        .mep-raw-ln {
+            position: absolute;
+            left: -44px;
+            top: 0;
+            width: 34px;
+            text-align: right;
+            line-height: 21px;
+            pointer-events: none;
+            user-select: none;
+        }
+        .mep-raw-ln::before {
+            content: attr(data-ln);
+            color: var(--mep-code-gutter-text);
+            font-size: 11px;
+            font-variant-numeric: tabular-nums;
+        }
+        .mep-raw-ln.is-active::before {
+            color: var(--mep-code-gutter-active);
+            font-weight: 700;
+        }
+        .mep-raw-math {
+            background: transparent;
+            color: var(--mep-code-math);
+            padding: 0;
+            margin: 0;
+            border: 0;
+            font-weight: inherit;
+            border-radius: 3px;
+        }
+        .mep-raw-math.is-active {
+            background-color: var(--mep-sync-math-bg);
+            color: inherit;
+            box-shadow: 0 0 0 1.5px var(--mep-sync-math-border);
         }
         .mep-math-view {
             background-color: var(--mep-surface-low);
@@ -1292,9 +1430,68 @@
             word-break: break-word;
         }
         [data-theme="dark"] .mep-math-view { background-color: var(--mep-surface); }
-        .mep-math-line { margin: 0 0 6px 0; }
+        .mep-content-grid.is-split .mep-math-view {
+            max-height: calc(100vh - 96px);
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+        .mep-math-line {
+            margin: 0 -8px 4px -8px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            border-left: 3px solid transparent;
+            transition: background-color 120ms ease, border-color 120ms ease;
+        }
         .mep-math-line:last-child { margin-bottom: 0; }
-        .mep-math-spacer { height: 8px; }
+        .mep-math-spacer {
+            height: 10px;
+            margin: 0 -8px 2px -8px;
+            border-radius: 4px;
+            border-left: 3px solid transparent;
+            transition: background-color 120ms ease, border-color 120ms ease;
+        }
+        .mep-content-grid.is-split .mep-math-line,
+        .mep-content-grid.is-split .mep-math-spacer {
+            cursor: pointer;
+        }
+        .mep-content-grid.is-split .mep-math-line:hover {
+            background-color: var(--mep-sync-line-hover);
+        }
+        .mep-content-grid.is-split .mep-math-line.is-active,
+        .mep-content-grid.is-split .mep-math-spacer.is-active {
+            background-color: var(--mep-sync-line-bg);
+            border-left-color: var(--mep-primary);
+        }
+        .mep-math-token {
+            border-radius: 4px;
+            transition: background-color 120ms ease, box-shadow 120ms ease;
+        }
+        .mep-math-token.is-display {
+            display: block;
+            padding: 2px 4px;
+            margin: 2px 0;
+        }
+        .mep-content-grid.is-split .mep-math-token {
+            cursor: pointer;
+            padding: 1px 2px;
+            margin: -1px -2px;
+        }
+        .mep-content-grid.is-split .mep-math-token.is-display {
+            padding: 3px 6px;
+            margin: 2px 0;
+        }
+        .mep-content-grid.is-split .mep-math-token:hover {
+            background-color: var(--mep-sync-math-hover);
+        }
+        .mep-content-grid.is-split .mep-math-token.is-active {
+            background-color: var(--mep-sync-math-bg);
+            box-shadow: 0 0 0 1.5px var(--mep-sync-math-border);
+        }
+        @media (max-width: 780px) {
+            .mep-content-grid.is-split { grid-template-columns: 1fr; }
+            .mep-content-grid.is-split .mep-content-view-col { position: static; }
+            .mep-content-grid.is-split .mep-math-view { max-height: none; overflow-y: visible; }
+        }
         .mep-math-fallback {
             font-family: var(--mep-font-mono);
             background-color: var(--mep-lightblue-container);
@@ -2395,10 +2592,83 @@
         window._dpTikzStateMap = {};
         window._dpContentModeMap = {};
 
-        function renderMathViewHTML(rawText) {
+        function findMathTokensInLine(line) {
+            const re = /\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|\$([^$\n]+?)\$/g;
+            const tokens = [];
+            let m;
+            while ((m = re.exec(line)) !== null) {
+                const displayMode = m[1] !== undefined || m[2] !== undefined;
+                const expr = m[1] ?? m[2] ?? m[3] ?? m[4] ?? '';
+                tokens.push({
+                    tokenIdx: tokens.length,
+                    start: m.index,
+                    end: m.index + m[0].length,
+                    raw: m[0],
+                    expr,
+                    displayMode
+                });
+            }
+            return tokens;
+        }
+
+        function getContentCursorState(text, caretPos) {
+            const normalized = String(text || '').replace(/\r\n?/g, '\n');
+            const pos = Math.max(0, Math.min(normalized.length, typeof caretPos === 'number' ? caretPos : 0));
+            const lines = normalized.split('\n');
+            const before = normalized.slice(0, pos);
+            const lastNl = before.lastIndexOf('\n');
+            const lineIdx = before.split('\n').length - 1;
+            const col = lastNl === -1 ? before.length : before.length - lastNl - 1;
+            const lineStart = pos - col;
+            const lineText = lines[lineIdx] || '';
+            const lineEnd = lineStart + lineText.length;
+            const tokens = findMathTokensInLine(lineText);
+            let matched = tokens.find((t) => col > t.start && col < t.end) || null;
+            if (!matched) {
+                matched = tokens.find((t) => col >= t.start && col <= t.end) || null;
+            }
+            return {
+                lineIdx,
+                col,
+                lineStart,
+                lineEnd,
+                tokenIdx: matched ? matched.tokenIdx : -1,
+                token: matched,
+                totalLines: lines.length
+            };
+        }
+
+        function renderRawHighlightHTML(rawText, activeState = null) {
+            const normalized = String(rawText || '').replace(/\r\n?/g, '\n');
+            const lines = normalized.split('\n');
+            return lines.map((ln, lineIdx) => {
+                const isLineActive = !!(activeState && activeState.lineIdx === lineIdx);
+                let inner = '';
+                if (!ln.length) {
+                    inner = '\u200b';
+                } else {
+                    const tokens = findMathTokensInLine(ln);
+                    let cursor = 0;
+                    for (const t of tokens) {
+                        if (t.start > cursor) {
+                            inner += escapeHtmlText(ln.slice(cursor, t.start));
+                        }
+                        const isTokActive = isLineActive && activeState.tokenIdx === t.tokenIdx;
+                        inner += `<mark class="mep-raw-math${isTokActive ? ' is-active' : ''}" data-line="${lineIdx}" data-math-idx="${t.tokenIdx}">${escapeHtmlText(t.raw)}</mark>`;
+                        cursor = t.end;
+                    }
+                    if (cursor < ln.length) {
+                        inner += escapeHtmlText(ln.slice(cursor));
+                    }
+                }
+                return `<div class="mep-raw-line${isLineActive ? ' is-active' : ''}" data-line="${lineIdx}"><span class="mep-raw-ln${isLineActive ? ' is-active' : ''}" data-ln="${lineIdx + 1}"></span>${inner}</div>`;
+            }).join('');
+        }
+
+        function renderMathViewHTML(rawText, activeState = null) {
             const text = String(rawText || '');
             if (!text.trim()) return '<div style="color:var(--mep-on-surface-variant);font-style:italic;">(Trống)</div>';
-            const lines = text.replace(/\r/g, '').split('\n');
+            const lines = text.replace(/\r\n?/g, '\n').split('\n');
             const renderExpr = (expr, displayMode) => {
                 if (typeof window.katex !== 'undefined' && typeof window.katex.renderToString === 'function') {
                     try {
@@ -2407,29 +2677,200 @@
                 }
                 return `<span class="mep-math-fallback">${escapeHtmlText(expr.trim())}</span>`;
             };
-            const renderInlineSegment = (line) => {
-                const tokens = [];
-                let safe = line.replace(/\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|\$([^$\n]+?)\$/g, (_, d1, d2, i1, i2) => {
-                    const isDisp = d1 !== undefined || d2 !== undefined;
-                    const expr = d1 ?? d2 ?? i1 ?? i2 ?? '';
-                    const idx = tokens.length;
-                    tokens.push(renderExpr(expr, isDisp));
-                    return `\x00MATH${idx}\x00`;
-                });
+            const renderInlineSegment = (line, lineIdx, isLineActive) => {
+                const tokens = findMathTokensInLine(line);
+                const placeholders = [];
+                let safe = '';
+                let cursor = 0;
+                for (const t of tokens) {
+                    if (t.start > cursor) {
+                        safe += line.slice(cursor, t.start);
+                    }
+                    const isTokActive = isLineActive && activeState && activeState.tokenIdx === t.tokenIdx;
+                    const katexHtml = renderExpr(t.expr, t.displayMode);
+                    placeholders.push(`<span class="mep-math-token${t.displayMode ? ' is-display' : ''}${isTokActive ? ' is-active' : ''}" data-line="${lineIdx}" data-math-idx="${t.tokenIdx}" data-raw-start="${t.start}" data-raw-end="${t.end}">${katexHtml}</span>`);
+                    safe += `\x00MATH${t.tokenIdx}\x00`;
+                    cursor = t.end;
+                }
+                if (cursor < line.length) {
+                    safe += line.slice(cursor);
+                }
                 safe = escapeHtmlText(safe);
                 safe = safe.replace(/__([^_\n]+)__/g, '<span class="mep-blank-pill">$1</span>');
                 safe = safe.replace(/____/g, '<span class="mep-blank-pill">____</span>');
                 safe = safe.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
-                safe = safe.replace(/\x00MATH(\d+)\x00/g, (_, idx) => tokens[parseInt(idx, 10)] || '');
+                safe = safe.replace(/\x00MATH(\d+)\x00/g, (_, idx) => placeholders[parseInt(idx, 10)] || '');
                 return safe;
             };
-            return lines.map((ln) => (!ln.trim() ? '<div class="mep-math-spacer"></div>' : `<p class="mep-math-line">${renderInlineSegment(ln)}</p>`)).join('');
+            return lines.map((ln, lineIdx) => {
+                const isLineActive = !!(activeState && activeState.lineIdx === lineIdx);
+                if (!ln.trim()) {
+                    return `<div class="mep-math-spacer${isLineActive ? ' is-active' : ''}" data-line="${lineIdx}"></div>`;
+                }
+                return `<div class="mep-math-line${isLineActive ? ' is-active' : ''}" data-line="${lineIdx}">${renderInlineSegment(ln, lineIdx, isLineActive)}</div>`;
+            }).join('');
         }
 
-        function refreshDpContentView(index, suffix) {
+        function scrollTargetInsideView(viewEl, targetEl) {
+            if (!viewEl || !targetEl || viewEl.scrollHeight <= viewEl.clientHeight + 2) return;
+            const vRect = viewEl.getBoundingClientRect();
+            const tRect = targetEl.getBoundingClientRect();
+            const pad = 24;
+            const topDiff = tRect.top - vRect.top;
+            const botDiff = tRect.bottom - vRect.bottom;
+            if (topDiff < pad) {
+                viewEl.scrollTo({ top: Math.max(0, viewEl.scrollTop + topDiff - pad), behavior: 'smooth' });
+            } else if (botDiff > -pad) {
+                viewEl.scrollTo({ top: Math.max(0, viewEl.scrollTop + botDiff + pad), behavior: 'smooth' });
+            }
+        }
+
+        function scrollRawLineIntoViewport(lineEl) {
+            if (!lineEl) return;
+            const rect = lineEl.getBoundingClientRect();
+            const topSafe = 88;
+            const botSafe = window.innerHeight - 60;
+            if (rect.top < topSafe || rect.bottom > botSafe) {
+                const targetY = window.scrollY + rect.top - Math.max(topSafe, Math.floor(window.innerHeight * 0.35));
+                window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
+            }
+        }
+
+        function applyActiveSyncClasses(hlEl, viewEl, state, opts = {}) {
+            let activeRawLine = null;
+            if (hlEl) {
+                hlEl.querySelectorAll('.mep-raw-line.is-active, .mep-raw-ln.is-active, .mep-raw-math.is-active').forEach((el) => {
+                    el.classList.remove('is-active');
+                });
+                if (state) {
+                    activeRawLine = hlEl.querySelector(`.mep-raw-line[data-line="${state.lineIdx}"]`);
+                    if (activeRawLine) {
+                        activeRawLine.classList.add('is-active');
+                        const lnEl = activeRawLine.querySelector('.mep-raw-ln');
+                        if (lnEl) lnEl.classList.add('is-active');
+                    }
+                    if (state.tokenIdx >= 0) {
+                        const tokEl = hlEl.querySelector(`.mep-raw-math[data-line="${state.lineIdx}"][data-math-idx="${state.tokenIdx}"]`);
+                        if (tokEl) tokEl.classList.add('is-active');
+                    }
+                }
+            }
+            let activeViewLine = null;
+            let activeViewTok = null;
+            if (viewEl) {
+                viewEl.querySelectorAll('.mep-math-line.is-active, .mep-math-spacer.is-active, .mep-math-token.is-active').forEach((el) => {
+                    el.classList.remove('is-active');
+                });
+                if (state) {
+                    activeViewLine = viewEl.querySelector(`[data-line="${state.lineIdx}"].mep-math-line, [data-line="${state.lineIdx}"].mep-math-spacer`);
+                    if (activeViewLine) activeViewLine.classList.add('is-active');
+                    if (state.tokenIdx >= 0) {
+                        activeViewTok = viewEl.querySelector(`.mep-math-token[data-line="${state.lineIdx}"][data-math-idx="${state.tokenIdx}"]`);
+                        if (activeViewTok) activeViewTok.classList.add('is-active');
+                    }
+                }
+            }
+            if (opts.scrollView && viewEl && (activeViewTok || activeViewLine)) {
+                scrollTargetInsideView(viewEl, activeViewTok || activeViewLine);
+            }
+            if (opts.scrollRaw && activeRawLine) {
+                scrollRawLineIntoViewport(activeRawLine);
+            }
+        }
+
+        function syncContentSplitHighlight(ta, hlEl, viewEl, opts = {}) {
+            if (!ta || !ta.closest || !ta.closest('.mep-content-grid.is-split')) return;
+            const state = getContentCursorState(ta.value, ta.selectionStart);
+            if (hlEl && (opts.forceRebuildRaw || hlEl.dataset.renderedValue !== ta.value)) {
+                hlEl.innerHTML = renderRawHighlightHTML(ta.value, state);
+                hlEl.dataset.renderedValue = ta.value;
+            }
+            applyActiveSyncClasses(hlEl, viewEl, state, opts);
+        }
+
+        if (!window._mepSyncSelectionBound) {
+            window._mepSyncSelectionBound = true;
+            document.addEventListener('selectionchange', () => {
+                const ta = document.activeElement;
+                if (!ta || ta.tagName !== 'TEXTAREA' || !ta.dataset || !ta.dataset.syncHl) return;
+                if (!ta.closest || !ta.closest('.mep-content-grid.is-split')) return;
+                const hlEl = document.getElementById(ta.dataset.syncHl);
+                const viewEl = ta.dataset.syncView ? document.getElementById(ta.dataset.syncView) : null;
+                if (hlEl || viewEl) {
+                    syncContentSplitHighlight(ta, hlEl, viewEl, { scrollView: true });
+                }
+            });
+        }
+
+        function refreshDpContentView(index, suffix, syncScroll = false) {
             const ta = document.getElementById(`txt_${index}_${suffix}`);
             const viewEl = document.getElementById(`view_${index}_${suffix}`);
-            if (ta && viewEl) viewEl.innerHTML = renderMathViewHTML(ta.value);
+            const hlEl = document.getElementById(`hl_${index}_${suffix}`);
+            const grid = document.getElementById(`grid_${index}_${suffix}`);
+            if (!ta || !viewEl) return;
+            const isSplit = !!(grid && grid.classList.contains('is-split'));
+            const state = isSplit ? getContentCursorState(ta.value, ta.selectionStart) : null;
+            viewEl.innerHTML = renderMathViewHTML(ta.value, state);
+            if (isSplit && hlEl) {
+                hlEl.innerHTML = renderRawHighlightHTML(ta.value, state);
+                hlEl.dataset.renderedValue = ta.value;
+                if (syncScroll && state) {
+                    const activeTok = state.tokenIdx >= 0
+                        ? viewEl.querySelector(`.mep-math-token[data-line="${state.lineIdx}"][data-math-idx="${state.tokenIdx}"]`)
+                        : null;
+                    const activeLine = viewEl.querySelector(`[data-line="${state.lineIdx}"].mep-math-line, [data-line="${state.lineIdx}"].mep-math-spacer`);
+                    if (activeTok || activeLine) scrollTargetInsideView(viewEl, activeTok || activeLine);
+                }
+            }
+        }
+
+        function onDpContentCursor(index, suffix, ta) {
+            const hlEl = document.getElementById(`hl_${index}_${suffix}`);
+            const viewEl = document.getElementById(`view_${index}_${suffix}`);
+            syncContentSplitHighlight(ta, hlEl, viewEl, { scrollView: true });
+        }
+
+        function onDpContentViewClick(index, suffix, event) {
+            const grid = document.getElementById(`grid_${index}_${suffix}`);
+            if (!grid || !grid.classList.contains('is-split')) return;
+            const sel = window.getSelection ? window.getSelection() : null;
+            if (sel && sel.toString().length > 0) return;
+            const ta = document.getElementById(`txt_${index}_${suffix}`);
+            if (!ta) return;
+            const tokenEl = event.target && event.target.closest ? event.target.closest('.mep-math-token') : null;
+            const lineEl = event.target && event.target.closest ? event.target.closest('[data-line]') : null;
+            const targetEl = tokenEl || lineEl;
+            if (!targetEl) return;
+            const lineIdx = parseInt(targetEl.dataset.line, 10);
+            if (Number.isNaN(lineIdx) || lineIdx < 0) return;
+            const normalized = String(ta.value || '').replace(/\r\n?/g, '\n');
+            const lines = normalized.split('\n');
+            const clampedLine = Math.min(lineIdx, Math.max(0, lines.length - 1));
+            let lineStart = 0;
+            for (let k = 0; k < clampedLine; k++) {
+                lineStart += lines[k].length + 1;
+            }
+            let caretPos = lineStart;
+            if (tokenEl) {
+                const rawStart = parseInt(tokenEl.dataset.rawStart, 10);
+                if (!Number.isNaN(rawStart) && rawStart >= 0) {
+                    const atTok = (lines[clampedLine] || '').slice(rawStart);
+                    const delimLen = (atTok.startsWith('$$') || atTok.startsWith('\\(') || atTok.startsWith('\\[')) ? 2 : 1;
+                    caretPos = lineStart + rawStart + delimLen;
+                }
+            }
+            caretPos = Math.max(0, Math.min(ta.value.length, caretPos));
+            try {
+                ta.focus({ preventScroll: true });
+            } catch (_) {
+                ta.focus();
+            }
+            if (typeof ta.setSelectionRange === 'function') {
+                ta.setSelectionRange(caretPos, caretPos);
+            }
+            const hlEl = document.getElementById(`hl_${index}_${suffix}`);
+            const viewEl = document.getElementById(`view_${index}_${suffix}`);
+            syncContentSplitHighlight(ta, hlEl, viewEl, { scrollView: false, scrollRaw: true });
         }
 
         function setDpContentFieldMode(index, suffix, mode, event) {
@@ -2464,12 +2905,22 @@
                 editBtn.textContent = isS ? 'Đóng sửa' : 'Sửa';
             }
             if (ta) {
-                if (next === 'split') ta.removeAttribute('readonly');
+                if (next === 'split') {
+                    ta.removeAttribute('readonly');
+                    ta.style.height = '';
+                    ta.style.overflowY = '';
+                }
             }
-            refreshDpContentView(index, suffix);
-            if (ta && (next === 'raw' || next === 'split')) {
+            refreshDpContentView(index, suffix, false);
+            if (ta && next === 'raw') {
                 autoResize(ta);
-                if (next === 'split') ta.focus();
+            } else if (ta && next === 'split') {
+                try {
+                    ta.focus({ preventScroll: true });
+                } catch (_) {
+                    ta.focus();
+                }
+                onDpContentCursor(index, suffix, ta);
             }
         }
 
@@ -2562,7 +3013,7 @@
                 });
                 if (typeof refreshAllDirtyUI === 'function') refreshAllDirtyUI();
             }
-            refreshDpContentView(index, suffix);
+            refreshDpContentView(index, suffix, true);
         }
 
         window._tikzFindStateMap = {};
@@ -5127,6 +5578,11 @@
                 autoResizeDpTikzNoScroll(textarea);
                 return;
             }
+            if (textarea.closest && textarea.closest('.mep-content-grid.is-split')) {
+                textarea.style.height = '';
+                textarea.style.overflowY = '';
+                return;
+            }
             textarea.style.height = 'auto';
             let newHeight = textarea.scrollHeight + 5;
             if (newHeight > 250) {
@@ -6484,10 +6940,13 @@
                             <div id="${containerId}" style="display: none; margin-top: 8px;">
                                 <div id="grid_${index}_${idSuffix}" class="mep-content-grid">
                                     <div class="mep-content-raw-col">
-                                        <textarea id="${textId}" readonly spellcheck="false" oninput="onDpContentInput(${index}, '${idSuffix}', this)">${escapeHtmlText(value)}</textarea>
+                                        <div class="mep-raw-editor-wrap">
+                                            <div id="hl_${index}_${idSuffix}" class="mep-raw-hl" aria-hidden="true"></div>
+                                            <textarea id="${textId}" readonly spellcheck="false" data-sync-hl="hl_${index}_${idSuffix}" data-sync-view="view_${index}_${idSuffix}" oninput="onDpContentInput(${index}, '${idSuffix}', this)" onclick="onDpContentCursor(${index}, '${idSuffix}', this)" onkeyup="onDpContentCursor(${index}, '${idSuffix}', this)" onfocus="onDpContentCursor(${index}, '${idSuffix}', this)">${escapeHtmlText(value)}</textarea>
+                                        </div>
                                     </div>
                                     <div class="mep-content-view-col">
-                                        <div id="view_${index}_${idSuffix}" class="mep-math-view"></div>
+                                        <div id="view_${index}_${idSuffix}" class="mep-math-view" onclick="onDpContentViewClick(${index}, '${idSuffix}', event)"></div>
                                     </div>
                                 </div>
                             </div>
@@ -6543,10 +7002,13 @@
                         <div id="${fullContainerId}" style="display: none; margin-top: 8px;">
                             <div id="grid_${index}_full_debai" class="mep-content-grid">
                                 <div class="mep-content-raw-col">
-                                    <textarea id="${fullTextId}" style="height: auto; overflow: hidden; resize: none;" spellcheck="false" oninput="onDpContentInput(${index}, 'full_debai', this)">${escapeHtmlText(fullPromptVal)}</textarea>
+                                    <div class="mep-raw-editor-wrap">
+                                        <div id="hl_${index}_full_debai" class="mep-raw-hl" aria-hidden="true"></div>
+                                        <textarea id="${fullTextId}" style="height: auto; overflow: hidden; resize: none;" spellcheck="false" data-sync-hl="hl_${index}_full_debai" data-sync-view="view_${index}_full_debai" oninput="onDpContentInput(${index}, 'full_debai', this)" onclick="onDpContentCursor(${index}, 'full_debai', this)" onkeyup="onDpContentCursor(${index}, 'full_debai', this)" onfocus="onDpContentCursor(${index}, 'full_debai', this)">${escapeHtmlText(fullPromptVal)}</textarea>
+                                    </div>
                                 </div>
                                 <div class="mep-content-view-col">
-                                    <div id="view_${index}_full_debai" class="mep-math-view"></div>
+                                    <div id="view_${index}_full_debai" class="mep-math-view" onclick="onDpContentViewClick(${index}, 'full_debai', event)"></div>
                                 </div>
                             </div>
                         </div>
