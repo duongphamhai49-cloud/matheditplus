@@ -6384,6 +6384,97 @@
                 return text;
             }
 
+            function convertDfracInScripts(text) {
+                if (!text || !text.includes('\\dfrac')) return text || '';
+
+                const findMatchingBrace = (str, openIdx) => {
+                    let depth = 0;
+                    for (let i = openIdx; i < str.length; i++) {
+                        if (str[i] === '\\') { i++; continue; }
+                        if (str[i] === '{') depth++;
+                        else if (str[i] === '}') {
+                            depth--;
+                            if (depth === 0) return i;
+                        }
+                    }
+                    return -1;
+                };
+
+                const readScriptArg = (str, idx) => {
+                    let j = idx;
+                    while (j < str.length && (str[j] === ' ' || str[j] === '\t')) j++;
+                    if (j >= str.length) return null;
+                    if (str[j] === '{') {
+                        const closeIdx = findMatchingBrace(str, j);
+                        if (closeIdx === -1) return null;
+                        return { start: j, end: closeIdx + 1, isGroup: true };
+                    }
+                    if (str.slice(j).startsWith('\\dfrac') && !/[a-zA-Z]/.test(str[j + 6] || '')) {
+                        return { start: j, end: j + 6, isGroup: false, isBareDfrac: true };
+                    }
+                    if (str[j] === '\\') {
+                        let k = j + 1;
+                        if (k < str.length && /[a-zA-Z]/.test(str[k])) {
+                            while (k < str.length && /[a-zA-Z]/.test(str[k])) k++;
+                        } else if (k < str.length) {
+                            k++;
+                        }
+                        return { start: j, end: k, isGroup: false };
+                    }
+                    return { start: j, end: j + 1, isGroup: false };
+                };
+
+                // Pass 1: Subscripts on integrals, logarithms, and evaluation bars/brackets (cận tích phân, cơ số log, thế cận)
+                const subAnchorRe = /(?:\\(?:i{1,3}nt|oint)(?![a-zA-Z])(?:\s*\\(?:no)?limits(?![a-zA-Z]))*|\\log(?![a-zA-Z])|(?:\\(?:[Bb]igg?[lr]?|right)\s*)?(?:(?<!\\)\||\\r?vert(?![a-zA-Z])|(?<!\\)\]))/g;
+                let pass1 = '';
+                let lastPos = 0;
+                let m;
+                while ((m = subAnchorRe.exec(text)) !== null) {
+                    let p = m.index + m[0].length;
+                    while (p < text.length && (text[p] === ' ' || text[p] === '\t')) p++;
+                    if (p < text.length && text[p] === '^') {
+                        const supArg = readScriptArg(text, p + 1);
+                        if (supArg) {
+                            p = supArg.end;
+                            while (p < text.length && (text[p] === ' ' || text[p] === '\t')) p++;
+                        }
+                    }
+                    if (p < text.length && text[p] === '_') {
+                        const subArg = readScriptArg(text, p + 1);
+                        if (subArg && (subArg.isGroup || subArg.isBareDfrac)) {
+                            pass1 += text.slice(lastPos, subArg.start);
+                            pass1 += text.slice(subArg.start, subArg.end).replace(/\\dfrac(?![a-zA-Z])/g, '\\frac');
+                            lastPos = subArg.end;
+                            subAnchorRe.lastIndex = subArg.end;
+                        }
+                    }
+                }
+                pass1 += text.slice(lastPos);
+
+                // Pass 2: All superscripts (số mũ + cận trên tích phân / thế cận)
+                let out = '';
+                let i = 0;
+                while (i < pass1.length) {
+                    if (pass1[i] === '\\') {
+                        out += pass1.slice(i, i + 2);
+                        i += 2;
+                        continue;
+                    }
+                    if (pass1[i] === '^') {
+                        const supArg = readScriptArg(pass1, i + 1);
+                        if (supArg && (supArg.isGroup || supArg.isBareDfrac)) {
+                            out += pass1.slice(i, supArg.start);
+                            out += pass1.slice(supArg.start, supArg.end).replace(/\\dfrac(?![a-zA-Z])/g, '\\frac');
+                            i = supArg.end;
+                            continue;
+                        }
+                    }
+                    out += pass1[i];
+                    i++;
+                }
+                return out;
+            }
+
             function formatLatexSymbols(text) {
                 if (!text) return '';
                 let res = text;
@@ -6393,6 +6484,7 @@
                 res = res.replace(/\\vec(?![a-zA-Z])/g, '\\overrightarrow');
                 res = res.replace(/\{,\}/g, ',');
                 res = res.replace(/\\bigg\\vert\{\}/g, '\\bigg|');
+                res = convertDfracInScripts(res);
                 return res;
             }
 
