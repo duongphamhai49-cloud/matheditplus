@@ -1364,6 +1364,144 @@
             color: var(--mep-on-surface);
         }
         .sw-btn:hover { border-color: var(--mep-lightblue); }
+
+        /* Editable Raw Output & Save Controls */
+        .dp-raw-box {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background-color: var(--mep-surface-low);
+            border: 1px solid var(--mep-outline-variant);
+            border-radius: var(--mep-radius-md);
+            padding: 10px 12px;
+        }
+        .dp-raw-box.is-dirty {
+            border-color: var(--mep-warning);
+        }
+        .dp-raw-hdr {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .dp-raw-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--mep-font-headline);
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--mep-on-surface-variant);
+        }
+        .dp-raw-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .dp-raw-output-ta {
+            min-height: 120px;
+            max-height: 280px;
+            overflow-y: auto !important;
+            resize: vertical !important;
+            font-family: var(--mep-font-mono);
+            font-size: 12.5px;
+            line-height: 1.5;
+            background-color: var(--mep-surface-lowest);
+        }
+        [data-theme="dark"] .dp-raw-output-ta {
+            background-color: var(--mep-surface);
+        }
+        .dp-raw-output-ta.is-expanded {
+            max-height: 620px;
+            min-height: 300px;
+        }
+        .dp-dirty-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 1px 8px;
+            border-radius: var(--mep-radius-full);
+            background-color: var(--mep-warning-container);
+            color: var(--mep-on-warning-container);
+            border: 1px solid rgba(150, 114, 0, 0.35);
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+        [data-theme="dark"] .dp-dirty-badge {
+            border-color: rgba(247, 190, 29, 0.45);
+        }
+        .btn-dp-save-field {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: var(--mep-radius-sm);
+            border: 1px solid var(--mep-success);
+            background-color: var(--mep-success-container);
+            color: var(--mep-on-success-container);
+            font-family: var(--mep-font-body);
+            font-size: 11.5px;
+            font-weight: 700;
+            line-height: 1.25;
+            cursor: pointer;
+            transition: opacity var(--mep-duration-fast) var(--mep-ease-out);
+        }
+        .btn-dp-save-field:hover:not(:disabled) {
+            opacity: 0.88;
+        }
+        .btn-dp-save-field:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+        .save-all-btn {
+            background-color: var(--mep-success-container);
+            color: var(--mep-on-success-container);
+            border: 1.5px solid var(--mep-success);
+        }
+        .save-all-btn:disabled {
+            opacity: 0.65;
+            cursor: wait;
+        }
+        .dp-floating-save-btn {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: var(--mep-radius-md);
+            background-color: var(--mep-success-container);
+            color: var(--mep-on-success-container);
+            border: 1.5px solid var(--mep-success);
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: var(--mep-shadow-float);
+            pointer-events: auto;
+            transition: opacity var(--mep-duration-fast) var(--mep-ease-out),
+                        transform var(--mep-duration-fast) var(--mep-ease-out);
+        }
+        .dp-floating-save-btn:hover:not(:disabled) {
+            opacity: 0.9;
+        }
+        .dp-floating-save-btn:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+        .dp-floating-save-btn .collapse-open-badge {
+            display: inline-block;
+            background-color: var(--mep-warning);
+            color: var(--mep-on-warning);
+        }
+        .field-group.is-dirty {
+            border-color: var(--mep-warning) !important;
+        }
+        .dp-raw-toggle-btn {
+            padding: 3px 8px;
+            font-size: 11px;
+        }
     </style>
 </head>
 
@@ -1525,14 +1663,14 @@
 
     <main class="mep-container">
         <div class="file-upload-wrapper">
-            <label for="historyFile" class="file-upload-btn" title="Tải file History (.txt)">
+            <button type="button" id="openHistoryBtn" class="file-upload-btn" onclick="openHistoryFilesPicker()" title="Tải file History (.txt)">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                     <polyline points="17 8 12 3 7 8"></polyline>
                     <line x1="12" y1="3" x2="12" y2="15"></line>
                 </svg>
                 <span>File History</span>
-            </label>
+            </button>
             <input type="file" id="historyFile" class="file-upload-input" accept=".txt" multiple>
 
             <label for="imageFolderInput" class="file-upload-btn img-upload-btn" title="Thư mục ảnh">
@@ -1544,6 +1682,15 @@
                 <span>Ảnh Backup</span>
             </label>
             <input type="file" id="imageFolderInput" class="file-upload-input" webkitdirectory directory multiple accept="image/*">
+
+            <button type="button" id="saveAllChangesBtn" class="file-upload-btn save-all-btn" style="display: none;" onclick="saveAllPendingChanges(this)" title="Lưu tất cả thay đổi vào file gốc (Ctrl+S)">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                    <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+                <span id="saveAllChangesLabel">Lưu tất cả</span>
+            </button>
 
             <button type="button" id="moveAllDoneBtn" class="file-upload-btn move-done-btn" style="display: none;" onclick="moveAllLoadedFilesToDone(this)" title="Chuyển toàn bộ file History đang mở (kèm thư mục backup nếu có) vào thư mục Done của đúng khối lớp">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1664,6 +1811,14 @@
     </div>
 
     <div class="dp-floating-actions">
+        <button id="floatingSaveAllBtn" type="button" class="dp-floating-save-btn" style="display: none;" onclick="saveAllPendingChanges(this)" title="Lưu tất cả thay đổi (Ctrl+S)">
+            <span id="floating_save_badge" class="collapse-open-badge">0</span>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                <polyline points="7 3 7 8 15 8"></polyline>
+            </svg>
+        </button>
         <button id="collapseAllBtn" type="button" onclick="collapseAllCards()" title="Thu gọn hết các card">
             <span id="collapse_open_badge" class="collapse-open-badge">0</span>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1707,6 +1862,7 @@
 
     <script>
         window.allParsedData = {};
+        window.cardEntries = {};
         const THEME_KEY = 'mep_theme_v1';
 
         function applyTheme(theme, save = true) {
@@ -1810,7 +1966,7 @@
         }
 
         window.addEventListener('beforeunload', function (e) {
-            if (Object.keys(window.allParsedData).length > 0) {
+            if ((typeof hasUnsavedChanges === 'function' && hasUnsavedChanges()) || Object.keys(window.allParsedData).length > 0) {
                 e.preventDefault();
                 e.returnValue = '';
             }
@@ -2320,13 +2476,64 @@
         function onDpContentInput(index, suffix, ta) {
             autoResize(ta);
             const d = window.allParsedData[index];
+            const entry = window.cardEntries ? window.cardEntries[index] : null;
             if (d) {
-                if (suffix === 'debai') d.debai = ta.value;
-                else if (suffix === 'goiy') d.goiy = ta.value;
-                else if (suffix === 'loigiai') d.loigiai = ta.value;
-                else if (/^opt(\d)$/.test(suffix)) {
+                if (suffix === 'debai') {
+                    d.debai = ta.value;
+                } else if (suffix === 'goiy') {
+                    d.goiy = ta.value;
+                } else if (suffix === 'loigiai') {
+                    d.loigiai = ta.value;
+                } else if (/^opt(\d)$/.test(suffix)) {
                     const oi = parseInt(suffix.slice(3), 10);
                     if (Array.isArray(d.options)) d.options[oi] = ta.value;
+                } else if (suffix === 'full_debai') {
+                    if ((d.typeCode === 'TRAC_NGHIEM' || d.typeCode === 'DUNG_SAI') && Array.isArray(d.options) && d.options.length > 0) {
+                        const nonEmptyLines = ta.value.replace(/\r/g, '').split('\n');
+                        const optCount = d.options.length;
+                        if (nonEmptyLines.length > optCount) {
+                            const newOptLines = nonEmptyLines.slice(nonEmptyLines.length - optCount);
+                            const newDebai = nonEmptyLines.slice(0, nonEmptyLines.length - optCount).join('\n');
+                            d.debai = newDebai;
+                            const debaiTa = document.getElementById(`txt_${index}_debai`);
+                            if (debaiTa && debaiTa !== ta) {
+                                debaiTa.value = newDebai;
+                                autoResize(debaiTa);
+                                refreshDpContentView(index, 'debai');
+                            }
+                            for (let oi = 0; oi < optCount; oi++) {
+                                d.options[oi] = newOptLines[oi];
+                                const optTa = document.getElementById(`txt_${index}_opt${oi}`);
+                                if (optTa && optTa !== ta) {
+                                    optTa.value = newOptLines[oi];
+                                    autoResize(optTa);
+                                    refreshDpContentView(index, `opt${oi}`);
+                                }
+                            }
+                        }
+                    } else if (d.typeCode === 'DIEN_DAPAN') {
+                        const existingTokens = (d.debai || '').match(/__[^\n_]+__/g) || [];
+                        let ti = 0;
+                        const restored = ta.value.replace(/____/g, (m) => {
+                            if (ti < existingTokens.length) return existingTokens[ti++];
+                            return m;
+                        });
+                        d.debai = restored;
+                        const debaiTa = document.getElementById(`txt_${index}_debai`);
+                        if (debaiTa && debaiTa !== ta) {
+                            debaiTa.value = restored;
+                            autoResize(debaiTa);
+                            refreshDpContentView(index, 'debai');
+                        }
+                    } else {
+                        d.debai = ta.value;
+                        const debaiTa = document.getElementById(`txt_${index}_debai`);
+                        if (debaiTa && debaiTa !== ta) {
+                            debaiTa.value = ta.value;
+                            autoResize(debaiTa);
+                            refreshDpContentView(index, 'debai');
+                        }
+                    }
                 }
                 if (suffix === 'debai' || /^opt\d$/.test(suffix)) {
                     const fullTa = document.getElementById(`txt_${index}_full_debai`);
@@ -2336,6 +2543,24 @@
                         refreshDpContentView(index, 'full_debai');
                     }
                 }
+            }
+            if (entry) {
+                const syncKeys = (suffix === 'debai' || suffix === 'full_debai' || /^opt\d$/.test(suffix))
+                    ? ['debai', 'full_debai', ...(Array.isArray(d && d.options) ? d.options.map((_, i) => `opt${i}`) : [])]
+                    : [suffix];
+                syncKeys.forEach((k) => {
+                    const el = document.getElementById(`txt_${index}_${k}`);
+                    if (!el) return;
+                    const snap = (entry.savedFieldSnapshots && Object.prototype.hasOwnProperty.call(entry.savedFieldSnapshots, k))
+                        ? entry.savedFieldSnapshots[k]
+                        : el.value;
+                    if (el.value !== snap) {
+                        entry.dirtyFields[k] = true;
+                    } else {
+                        delete entry.dirtyFields[k];
+                    }
+                });
+                if (typeof refreshAllDirtyUI === 'function') refreshAllDirtyUI();
             }
             refreshDpContentView(index, suffix);
         }
@@ -3052,6 +3277,18 @@
                 window.allParsedData[index].tikz_latex = textareaEl.value;
                 window.allParsedData[index].tikz_image = '';
             }
+            const entry = window.cardEntries ? window.cardEntries[index] : null;
+            if (entry) {
+                const snap = (entry.savedFieldSnapshots && Object.prototype.hasOwnProperty.call(entry.savedFieldSnapshots, 'tikz'))
+                    ? entry.savedFieldSnapshots.tikz
+                    : '';
+                if (textareaEl.value !== snap) {
+                    entry.dirtyFields.tikz = true;
+                } else {
+                    delete entry.dirtyFields.tikz;
+                }
+                if (typeof refreshAllDirtyUI === 'function') refreshAllDirtyUI();
+            }
             if (_tikzEditTimers[index]) clearTimeout(_tikzEditTimers[index]);
             const sid = window._tikzSessionId;
             _tikzEditTimers[index] = setTimeout(() => {
@@ -3191,7 +3428,9 @@
 
                 if (loadedImgCount > 0) {
                     if (window.loadedFilesData && window.loadedFilesData.length > 0) {
+                        const savedDirty = typeof captureDirtyCardStates === 'function' ? captureDirtyCardStates() : null;
                         processHistoryContent(window.loadedFilesData);
+                        if (savedDirty && typeof restoreDirtyCardStates === 'function') restoreDirtyCardStates(savedDirty);
                     }
                 }
                 e.target.value = '';
@@ -3246,18 +3485,116 @@
 
         window.loadedFilesData = [];
 
-        document.getElementById('historyFile').addEventListener('change', function (e) {
-            const files = Array.from(e.target.files);
-            if (files.length === 0) return;
+        function getEntryIdentityKey(entry) {
+            if (!entry) return '';
+            const idPart = (entry.id || '').trim();
+            return `${entry.fileName || ''}::${idPart || ('STT_' + (entry.stt || ''))}`;
+        }
+
+        function captureDirtyCardStates() {
+            const map = new Map();
+            if (!window.cardEntries) return map;
+            Object.values(window.cardEntries).forEach((entry) => {
+                if (!entry) return;
+                const hasDirtyField = entry.dirtyFields && Object.keys(entry.dirtyFields).length > 0;
+                if (!entry.rawDirty && !hasDirtyField) return;
+                const fieldValues = {};
+                Object.keys(entry.dirtyFields || {}).forEach((k) => {
+                    const el = document.getElementById(`txt_${entry.index}_${k}`)
+                        || (k === 'tikz' ? document.getElementById(`txt_${entry.index}_tikz_top`) : null);
+                    if (el) fieldValues[k] = el.value;
+                });
+                map.set(getEntryIdentityKey(entry), {
+                    rawDirty: !!entry.rawDirty,
+                    currentRaw: entry.currentRaw,
+                    dirtyFields: { ...(entry.dirtyFields || {}) },
+                    fieldValues
+                });
+            });
+            return map;
+        }
+
+        function restoreDirtyCardStates(dirtyMap) {
+            if (!dirtyMap || dirtyMap.size === 0 || !window.cardEntries) return;
+            Object.values(window.cardEntries).forEach((entry) => {
+                const saved = dirtyMap.get(getEntryIdentityKey(entry));
+                if (!saved) return;
+                if (saved.rawDirty) {
+                    entry.currentRaw = saved.currentRaw;
+                    entry.rawDirty = (entry.currentRaw !== entry.savedRaw);
+                    const rawTa = document.getElementById(`txt_${entry.index}_raw`);
+                    if (rawTa) rawTa.value = entry.currentRaw;
+                    reparseCardFromRaw(entry.index);
+                }
+                if (saved.fieldValues && Object.keys(saved.fieldValues).length > 0) {
+                    Object.entries(saved.fieldValues).forEach(([k, val]) => {
+                        const el = document.getElementById(`txt_${entry.index}_${k}`);
+                        if (el) {
+                            el.value = val;
+                            if (k === 'tikz') {
+                                const topEl = document.getElementById(`txt_${entry.index}_tikz_top`);
+                                if (topEl) topEl.value = val;
+                                onTikzCodeInputLocal(entry.index, el, 'field');
+                            } else {
+                                onDpContentInput(entry.index, k, el);
+                            }
+                        }
+                    });
+                }
+            });
+            refreshAllDirtyUI();
+        }
+
+        async function openHistoryFilesPicker() {
+            if (typeof window.showOpenFilePicker === 'function') {
+                try {
+                    const handles = await window.showOpenFilePicker({
+                        multiple: true,
+                        types: [{ description: 'History TXT', accept: { 'text/plain': ['.txt'] } }]
+                    });
+                    if (!handles || handles.length === 0) return;
+                    const items = [];
+                    for (const h of handles) {
+                        const file = await h.getFile();
+                        items.push({ file, fileHandle: h });
+                    }
+                    loadSelectedHistoryFiles(items);
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+            }
+            const input = document.getElementById('historyFile');
+            if (input) input.click();
+        }
+
+        function loadSelectedHistoryFiles(items) {
+            if (!items || items.length === 0) return;
+            const filtered = [];
+            for (const item of items) {
+                const f = item.file;
+                if (!f) continue;
+                if (typeof hasUnsavedChanges === 'function' && hasUnsavedChanges(f.name)) {
+                    const ok = confirm(`File "${f.name}" đang có thay đổi chưa lưu. Tải lại sẽ ghi đè bản đang sửa trong bộ nhớ. Tiếp tục?`);
+                    if (!ok) continue;
+                }
+                filtered.push(item);
+            }
+            if (filtered.length === 0) return;
+
+            const savedDirty = captureDirtyCardStates();
+            const replacingNames = new Set(filtered.map(it => it.file.name));
+            for (const key of Array.from(savedDirty.keys())) {
+                const fname = key.split('::')[0];
+                if (replacingNames.has(fname)) savedDirty.delete(key);
+            }
 
             let readCount = 0;
-
-            files.forEach((file) => {
+            filtered.forEach(({ file, fileHandle }) => {
                 window.loadedFilesData = window.loadedFilesData.filter(f => f.name !== file.name);
-
                 const reader = new FileReader();
                 reader.onload = function (evt) {
-                    const text = evt.target.result.replace(/\r/g, '');
+                    const text = String(evt.target.result || '').replace(/\r/g, '');
                     const meta = extractHistorySummaryMeta(text);
 
                     let fileTimestamp = parseFileDate(meta.endRaw);
@@ -3271,21 +3608,801 @@
                     window.loadedFilesData.push({
                         name: file.name,
                         size: file.size,
+                        originalPreview: text.slice(0, 300),
                         content: text,
                         timestamp: fileTimestamp,
                         movedDone: false,
-                        doneDest: ''
+                        doneDest: '',
+                        resolvedPath: '',
+                        fileHandle: fileHandle || null
                     });
                     readCount++;
-                    if (readCount === files.length) {
+                    if (readCount === filtered.length) {
                         window.loadedFilesData.sort((a, b) => a.timestamp - b.timestamp);
                         processHistoryContent(window.loadedFilesData);
+                        restoreDirtyCardStates(savedDirty);
                     }
                 };
                 reader.readAsText(file);
             });
+        }
+
+        document.getElementById('historyFile').addEventListener('change', function (e) {
+            const files = Array.from(e.target.files || []);
+            if (files.length === 0) return;
+            loadSelectedHistoryFiles(files.map(file => ({ file, fileHandle: null })));
             e.target.value = '';
         });
+
+        function hasUnsavedChanges(fileName = null) {
+            if (!window.cardEntries) return false;
+            return Object.values(window.cardEntries).some((entry) => {
+                if (!entry) return false;
+                if (fileName !== null && entry.fileName !== fileName) return false;
+                return !!entry.rawDirty || (entry.dirtyFields && Object.keys(entry.dirtyFields).length > 0);
+            });
+        }
+
+        function getDirtyCardIndexes(fileName = null) {
+            if (!window.cardEntries) return [];
+            return Object.values(window.cardEntries)
+                .filter((entry) => {
+                    if (!entry) return false;
+                    if (fileName !== null && entry.fileName !== fileName) return false;
+                    return !!entry.rawDirty || (entry.dirtyFields && Object.keys(entry.dirtyFields).length > 0);
+                })
+                .map((entry) => entry.index);
+        }
+
+        function isFieldDirtyOnCard(entry, fieldKey) {
+            if (!entry) return false;
+            if (fieldKey === 'raw') return !!entry.rawDirty;
+            if (fieldKey === 'tikz') return !!(entry.dirtyFields && entry.dirtyFields.tikz);
+            if (fieldKey === 'debai' || fieldKey === 'full_debai' || /^opt\d$/.test(fieldKey)) {
+                return Object.keys(entry.dirtyFields || {}).some((k) => k === 'debai' || k === 'full_debai' || /^opt\d$/.test(k));
+            }
+            return !!(entry.dirtyFields && entry.dirtyFields[fieldKey]);
+        }
+
+        function snapshotCardFields(index) {
+            const entry = window.cardEntries ? window.cardEntries[index] : null;
+            if (!entry) return;
+            const snap = {};
+            const suffixes = ['debai', 'full_debai', 'goiy', 'loigiai', 'tikz'];
+            const d = window.allParsedData[index];
+            if (d && Array.isArray(d.options)) {
+                d.options.forEach((_, i) => suffixes.push(`opt${i}`));
+            }
+            suffixes.forEach((k) => {
+                const el = document.getElementById(`txt_${index}_${k}`);
+                if (el) snap[k] = el.value;
+            });
+            entry.savedFieldSnapshots = snap;
+        }
+
+        function refreshCardDirtyUI(index) {
+            const entry = window.cardEntries ? window.cardEntries[index] : null;
+            if (!entry) return;
+            const anyFieldDirty = entry.dirtyFields && Object.keys(entry.dirtyFields).length > 0;
+            const cardDirty = !!entry.rawDirty || anyFieldDirty;
+
+            const cardBadge = document.getElementById(`card_dirty_badge_${index}`);
+            if (cardBadge) cardBadge.style.display = cardDirty ? 'inline-flex' : 'none';
+
+            const rawBox = document.getElementById(`raw_box_${index}`);
+            if (rawBox) rawBox.classList.toggle('is-dirty', !!entry.rawDirty);
+            const rawBadge = document.getElementById(`raw_dirty_badge_${index}`);
+            if (rawBadge) rawBadge.style.display = entry.rawDirty ? 'inline-flex' : 'none';
+            const rawSaveBtn = document.getElementById(`btn_save_${index}_raw`);
+            if (rawSaveBtn) rawSaveBtn.style.display = entry.rawDirty ? 'inline-flex' : 'none';
+
+            const fieldKeys = ['debai', 'full_debai', 'goiy', 'loigiai', 'tikz'];
+            const d = window.allParsedData[index];
+            if (d && Array.isArray(d.options)) {
+                d.options.forEach((_, i) => fieldKeys.push(`opt${i}`));
+            }
+            fieldKeys.forEach((k) => {
+                const dirty = isFieldDirtyOnCard(entry, k);
+                const btn = document.getElementById(`btn_save_${index}_${k}`);
+                if (btn) btn.style.display = dirty ? 'inline-flex' : 'none';
+                const fg = btn ? btn.closest('.field-group') : null;
+                if (fg) fg.classList.toggle('is-dirty', dirty);
+            });
+            const tikzTopBtn = document.getElementById(`btn_save_${index}_tikz_top`);
+            if (tikzTopBtn) tikzTopBtn.style.display = (entry.dirtyFields && entry.dirtyFields.tikz) ? 'inline-flex' : 'none';
+        }
+
+        function refreshAllDirtyUI() {
+            let dirtyCardCount = 0;
+            if (window.cardEntries) {
+                Object.values(window.cardEntries).forEach((entry) => {
+                    if (!entry) return;
+                    refreshCardDirtyUI(entry.index);
+                    if (entry.rawDirty || (entry.dirtyFields && Object.keys(entry.dirtyFields).length > 0)) {
+                        dirtyCardCount++;
+                    }
+                });
+            }
+            const topBtn = document.getElementById('saveAllChangesBtn');
+            const topLbl = document.getElementById('saveAllChangesLabel');
+            if (topBtn) {
+                topBtn.style.display = dirtyCardCount > 0 ? 'inline-flex' : 'none';
+                if (topLbl) topLbl.textContent = `Lưu tất cả (${dirtyCardCount})`;
+            }
+            const floatBtn = document.getElementById('floatingSaveAllBtn');
+            const floatBadge = document.getElementById('floating_save_badge');
+            if (floatBtn) {
+                floatBtn.style.display = dirtyCardCount > 0 ? 'flex' : 'none';
+                if (floatBadge) floatBadge.textContent = String(dirtyCardCount);
+            }
+        }
+
+        function replaceEntryContentInHistoryText(fileText, entry, newRawContent) {
+            if (typeof fileText !== 'string' || !entry) return null;
+            const sepRe = /(={30,}\n?|-{50,}\n?)/;
+            const parts = fileText.split(sepRe);
+            const extractBlockMeta = (block) => {
+                let stt = '';
+                let id = '';
+                for (const rawLine of block.split('\n')) {
+                    const line = rawLine.trim();
+                    if (line.startsWith('- STT:')) stt = line.replace('- STT:', '').trim();
+                    else if (line.startsWith('- ID:')) id = line.replace('- ID:', '').trim();
+                }
+                return { stt, id };
+            };
+
+            let targetIdx = -1;
+            if (typeof entry.sourceBlockIdx === 'number' && entry.sourceBlockIdx >= 0 && entry.sourceBlockIdx < parts.length && entry.sourceBlockIdx % 2 === 0) {
+                const m = extractBlockMeta(parts[entry.sourceBlockIdx]);
+                const idOk = entry.id ? (m.id === entry.id) : (m.stt === entry.stt);
+                if (idOk && /^[ \t]*- Nội dung:/m.test(parts[entry.sourceBlockIdx])) {
+                    targetIdx = entry.sourceBlockIdx;
+                }
+            }
+            if (targetIdx === -1) {
+                for (let i = parts.length - 1; i >= 0; i--) {
+                    if (i % 2 !== 0) continue;
+                    const block = parts[i];
+                    if (!/^[ \t]*- Nội dung:/m.test(block)) continue;
+                    const m = extractBlockMeta(block);
+                    if (entry.id ? (m.id === entry.id) : (m.stt && m.stt === entry.stt)) {
+                        targetIdx = i;
+                        break;
+                    }
+                }
+            }
+            if (targetIdx === -1) return null;
+
+            const block = parts[targetIdx];
+            const contentMatch = block.match(/^[ \t]*- Nội dung:/m);
+            if (!contentMatch || contentMatch.index === undefined) return null;
+            const prefix = block.slice(0, contentMatch.index);
+            const cleanedNew = String(newRawContent || '').replace(/\r/g, '').trim();
+            parts[targetIdx] = `${prefix}- Nội dung: ${cleanedNew}\n\n`;
+            return parts.join('');
+        }
+
+        function patchSectionInRawOutput(rawText, sectionNum, newInnerContent) {
+            const text = String(rawText || '').replace(/\r/g, '');
+            const newInner = String(newInnerContent || '').replace(/\r/g, '').trim();
+            const startRe = new RegExp(`(?<!#)###(?!#)\\s*(?:mục|câu|phần)?\\s*${sectionNum}(?:\\b|\\.)`, 'i');
+            const startIdx = text.search(startRe);
+
+            const defaultTitles = {
+                1: '### 1. Nội dung câu hỏi (Đề bài)',
+                2: '### 2. Gợi ý làm bài (Hint number 1)',
+                3: '### 3. Lời giải chi tiết (Hint number 2)',
+                5: '### 5. Mã nguồn hình vẽ (TikZ)'
+            };
+
+            if (startIdx === -1) {
+                const newSec = `\n\n${defaultTitles[sectionNum] || `### ${sectionNum}.`}\n\`\`\`latex\n${newInner}\n\`\`\`\n`;
+                const outerFenceM = text.match(/(\n```[ \t]*)$/);
+                if (/^\s*```(?:markdown|md)/i.test(text) && outerFenceM) {
+                    const insertAt = text.length - outerFenceM[1].length;
+                    return text.slice(0, insertAt).trimEnd() + newSec + text.slice(insertAt);
+                }
+                return text.trimEnd() + newSec;
+            }
+
+            const afterStart = text.slice(startIdx);
+            const headerNl = afterStart.indexOf('\n');
+            const bodyStartOffset = headerNl === -1 ? afterStart.length : (headerNl + 1);
+            const bodyStart = startIdx + bodyStartOffset;
+            const rest = text.slice(bodyStart);
+
+            let endRel = rest.length;
+            let endRe = null;
+            if (sectionNum === 1) endRe = /(?<!#)###(?!#)\s*(?:mục|câu|phần)?\s*2\b/i;
+            else if (sectionNum === 2) endRe = /(?<!#)###(?!#)\s*(?:mục|câu|phần)?\s*3\b/i;
+            else if (sectionNum === 3) endRe = /(?<!#)###(?!#)\s*(?:mục|câu|phần)?\s*[45](?:\b|\.)|(?:^|\n)\s*[-*]\s*\*\*(?:Chương|Bài|Độ khó|Động từ|Thẻ thực|ID KCT)/i;
+            else if (sectionNum === 5) endRe = /(?<!#)###(?!#)\s*(?:mục|câu|phần)?\s*[6-9]\b/i;
+
+            if (endRe) {
+                const mEnd = rest.search(endRe);
+                if (mEnd !== -1) endRel = mEnd;
+            }
+
+            const sectionBody = rest.slice(0, endRel);
+            const afterSection = rest.slice(endRel);
+
+            const fenceRe = /(```(?:latex|tex|tikz)?[ \t]*\n)([\s\S]*?)(\n?```)/i;
+            const fenceMatch = sectionBody.match(fenceRe);
+            if (fenceMatch && fenceMatch.index !== undefined) {
+                const fStart = fenceMatch.index;
+                const fEnd = fStart + fenceMatch[0].length;
+                const openF = fenceMatch[1];
+                const closeF = fenceMatch[3].startsWith('\n') ? fenceMatch[3] : `\n${fenceMatch[3]}`;
+                const replacedBody = sectionBody.slice(0, fStart) + openF + newInner + closeF + sectionBody.slice(fEnd);
+                return text.slice(0, bodyStart) + replacedBody + afterSection;
+            }
+
+            if (sectionNum === 1) {
+                const ansIdx = sectionBody.search(/(?:^|\n)[ \t]*(?:_|\*\*|\*)?Đáp án:/i);
+                if (ansIdx !== -1) {
+                    const beforeAns = sectionBody.slice(0, ansIdx);
+                    const fromAns = sectionBody.slice(ansIdx);
+                    return text.slice(0, bodyStart) + `\`\`\`latex\n${newInner}\n\`\`\`\n` + fromAns.replace(/^\n+/, '') + afterSection;
+                }
+            }
+
+            const isOuterMarkdown = /^\s*```(?:markdown|md)/i.test(text);
+            if (isOuterMarkdown && afterSection.trim() === '') {
+                const trailFence = sectionBody.match(/(\n```[ \t]*)$/);
+                if (trailFence) {
+                    return text.slice(0, bodyStart) + `\`\`\`latex\n${newInner}\n\`\`\`\n` + trailFence[1];
+                }
+            }
+
+            const headerSep = headerNl === -1 ? '\n' : '';
+            return text.slice(0, bodyStart) + headerSep + `\`\`\`latex\n${newInner}\n\`\`\`\n\n` + afterSection;
+        }
+
+        function buildSection1PatchFromCard(index, baseRaw) {
+            const d = window.allParsedData[index] || {};
+            const debaiTa = document.getElementById(`txt_${index}_debai`);
+            let debai = debaiTa ? debaiTa.value : (d.debai || '');
+            const options = [];
+            if (Array.isArray(d.options) && d.options.length > 0) {
+                for (let i = 0; i < d.options.length; i++) {
+                    const optTa = document.getElementById(`txt_${index}_opt${i}`);
+                    options.push(optTa ? optTa.value : (d.options[i] || ''));
+                }
+            }
+
+            let updatedRaw = String(baseRaw || '').replace(/\r/g, '');
+            let sec1Code = '';
+            let newAnswerTitle = '';
+
+            if (d.typeCode === 'DIEN_DAPAN' || /__[^\n_]+__/.test(debai)) {
+                const blankMatches = [];
+                sec1Code = debai.replace(/__([^_\n]+)__/g, (_, inner) => {
+                    const firstVariant = String(inner || '').split('/')[0].trim();
+                    blankMatches.push(firstVariant);
+                    return '____';
+                }).trim();
+                if (blankMatches.length > 0) {
+                    const ansStr = blankMatches.join('; ');
+                    newAnswerTitle = blankMatches.join(' | ');
+                    const sec1Start = updatedRaw.search(/(?<!#)###(?!#)\s*(?:mục|câu|phần)?\s*1\b/i);
+                    const sec2Start = updatedRaw.search(/(?<!#)###(?!#)\s*(?:mục|câu|phần)?\s*2\b/i);
+                    const sliceStart = sec1Start !== -1 ? sec1Start : 0;
+                    const sliceEnd = (sec2Start !== -1 && sec2Start > sliceStart) ? sec2Start : updatedRaw.length;
+                    const sec1Chunk = updatedRaw.slice(sliceStart, sliceEnd);
+                    const ansLineRe = /((?:_|\*\*|\*)?Đáp án:(?:_|\*\*|\*)?[ \t]*)(.*?)((?:_|\*\*|\*)?[ \t]*(?:\n|$))/i;
+                    if (ansLineRe.test(sec1Chunk)) {
+                        const nextChunk = sec1Chunk.replace(ansLineRe, (full, p1, oldVal, p3) => {
+                            const cleanOld = String(oldVal || '').replace(/^[_\*]+|[_\*]+$/g, '').trim();
+                            if (cleanOld === ansStr) return full;
+                            return `${p1}${ansStr}${p3}`;
+                        });
+                        updatedRaw = updatedRaw.slice(0, sliceStart) + nextChunk + updatedRaw.slice(sliceEnd);
+                    }
+                }
+            } else if (options.length > 0) {
+                const lines = [debai.trim(), ...options.map(o => String(o || '').replace(/\r?\n+/g, ' ').trim())].filter(Boolean);
+                sec1Code = lines.join('\n');
+            } else {
+                sec1Code = debai.trim();
+            }
+
+            updatedRaw = patchSectionInRawOutput(updatedRaw, 1, sec1Code);
+            return { updatedRaw, newAnswerTitle };
+        }
+
+        function computePatchedRawForCard(index, baseRaw, fieldKey) {
+            const d = window.allParsedData[index] || {};
+            if (fieldKey === 'raw') {
+                const entry = window.cardEntries[index];
+                return { updatedRaw: entry ? entry.currentRaw : baseRaw, newAnswerTitle: '' };
+            }
+            if (fieldKey === 'debai' || fieldKey === 'full_debai' || /^opt\d$/.test(fieldKey)) {
+                return buildSection1PatchFromCard(index, baseRaw);
+            }
+            if (fieldKey === 'goiy') {
+                const ta = document.getElementById(`txt_${index}_goiy`);
+                const val = ta ? ta.value : (d.goiy || '');
+                return { updatedRaw: patchSectionInRawOutput(baseRaw, 2, val), newAnswerTitle: '' };
+            }
+            if (fieldKey === 'loigiai') {
+                const ta = document.getElementById(`txt_${index}_loigiai`);
+                const val = ta ? ta.value : (d.loigiai || '');
+                return { updatedRaw: patchSectionInRawOutput(baseRaw, 3, val), newAnswerTitle: '' };
+            }
+            if (fieldKey === 'tikz') {
+                const ta = document.getElementById(`txt_${index}_tikz`) || document.getElementById(`txt_${index}_tikz_top`);
+                const val = ta ? ta.value : (d.tikz_latex || '');
+                return { updatedRaw: patchSectionInRawOutput(baseRaw, 5, val), newAnswerTitle: '' };
+            }
+            return { updatedRaw: baseRaw, newAnswerTitle: '' };
+        }
+
+        function triggerBlobDownload(filename, content) {
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        async function saveLoadedFileToDisk(fileObj) {
+            if (!fileObj) return { ok: false, message: 'Không tìm thấy file để lưu.' };
+
+            let serverNotFound = false;
+            let serverErr = '';
+            try {
+                const res = await fetch(`${API_BASE}/history/save_content`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        filename: fileObj.name,
+                        content: fileObj.content,
+                        original_size: fileObj.size || null,
+                        original_preview: fileObj.originalPreview || (fileObj.content || '').slice(0, 300),
+                        grade_hint: detectGradeHintFromFile(fileObj),
+                        resolved_path: fileObj.resolvedPath || ''
+                    })
+                });
+                const data = await res.json();
+                if (data && data.status === 'success') {
+                    fileObj.size = data.new_size;
+                    fileObj.originalPreview = (fileObj.content || '').slice(0, 300);
+                    if (data.resolved_path) fileObj.resolvedPath = data.resolved_path;
+                    return { ok: true, method: 'server', path: data.path || fileObj.name };
+                }
+                if (data && data.status === 'not_found') {
+                    serverNotFound = true;
+                } else {
+                    serverErr = (data && data.message) ? data.message : 'Lỗi không xác định từ server.';
+                }
+            } catch (e) {
+                serverNotFound = true;
+                serverErr = e.message || String(e);
+            }
+
+            if (serverNotFound) {
+                if (fileObj.fileHandle) {
+                    try {
+                        let perm = 'granted';
+                        if (typeof fileObj.fileHandle.queryPermission === 'function') {
+                            perm = await fileObj.fileHandle.queryPermission({ mode: 'readwrite' });
+                            if (perm !== 'granted' && typeof fileObj.fileHandle.requestPermission === 'function') {
+                                perm = await fileObj.fileHandle.requestPermission({ mode: 'readwrite' });
+                            }
+                        }
+                        if (perm === 'granted') {
+                            const writable = await fileObj.fileHandle.createWritable();
+                            await writable.write(fileObj.content);
+                            await writable.close();
+                            fileObj.size = new Blob([fileObj.content]).size;
+                            fileObj.originalPreview = (fileObj.content || '').slice(0, 300);
+                            return { ok: true, method: 'fsapi', path: fileObj.name };
+                        }
+                    } catch (err) {
+                        return { ok: false, message: `Không thể ghi trực tiếp qua File System API: ${err.message || err}` };
+                    }
+                }
+                if (typeof window.showSaveFilePicker === 'function') {
+                    try {
+                        const handle = await window.showSaveFilePicker({
+                            suggestedName: fileObj.name,
+                            types: [{ description: 'History TXT', accept: { 'text/plain': ['.txt'] } }]
+                        });
+                        const writable = await handle.createWritable();
+                        await writable.write(fileObj.content);
+                        await writable.close();
+                        fileObj.fileHandle = handle;
+                        fileObj.size = new Blob([fileObj.content]).size;
+                        fileObj.originalPreview = (fileObj.content || '').slice(0, 300);
+                        return { ok: true, method: 'fsapi', path: handle.name || fileObj.name };
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') {
+                            return { ok: false, cancelled: true, message: 'Đã hủy chọn nơi lưu file.' };
+                        }
+                    }
+                }
+                triggerBlobDownload(fileObj.name, fileObj.content);
+                return { ok: true, method: 'download', path: fileObj.name };
+            }
+
+            return { ok: false, message: serverErr || 'Không thể lưu file.' };
+        }
+
+        function updateCardAnswerTitleIfNeeded(index, newAnswerTitle) {
+            if (!newAnswerTitle) return;
+            const wrap = document.getElementById(`card_parsed_wrap_${index}`);
+            if (!wrap) return;
+            const ansEl = wrap.querySelector('.answer-title');
+            if (ansEl) ansEl.textContent = newAnswerTitle;
+        }
+
+        async function saveCardField(index, fieldKey, btn = null, event = null) {
+            if (event) event.stopPropagation();
+            const entry = window.cardEntries ? window.cardEntries[index] : null;
+            if (!entry) return;
+            const fileObj = (window.loadedFilesData || []).find(f => f.name === entry.fileName);
+            if (!fileObj) {
+                showQuickToast(`❌ Không tìm thấy file "${entry.fileName}" trong bộ nhớ!`);
+                return;
+            }
+
+            const origText = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Đang lưu...';
+            }
+
+            const prevFileContent = fileObj.content;
+            try {
+                let newRaw = '';
+                let newAnswerTitle = '';
+                if (fieldKey === 'raw') {
+                    const rawTa = document.getElementById(`txt_${index}_raw`);
+                    if (rawTa) entry.currentRaw = rawTa.value;
+                    newRaw = entry.currentRaw;
+                } else {
+                    const baseRaw = entry.rawDirty ? entry.currentRaw : entry.savedRaw;
+                    const patched = computePatchedRawForCard(index, baseRaw, fieldKey);
+                    newRaw = patched.updatedRaw;
+                    newAnswerTitle = patched.newAnswerTitle;
+                }
+
+                const nextFileText = replaceEntryContentInHistoryText(fileObj.content, entry, newRaw);
+                if (nextFileText === null) {
+                    throw new Error(`Không tìm thấy block câu ${entry.id || entry.stt} trong file "${fileObj.name}".`);
+                }
+
+                fileObj.content = nextFileText;
+                const saveRes = await saveLoadedFileToDisk(fileObj);
+                if (!saveRes.ok) {
+                    fileObj.content = prevFileContent;
+                    if (!saveRes.cancelled) {
+                        showQuickToast(`❌ ${saveRes.message}`);
+                    }
+                    return;
+                }
+
+                const wasRawDirty = entry.rawDirty;
+                entry.savedRaw = newRaw;
+                entry.currentRaw = newRaw;
+                entry.rawDirty = false;
+                const rawTa = document.getElementById(`txt_${index}_raw`);
+                if (rawTa) rawTa.value = newRaw;
+
+                if (fieldKey === 'raw' || wasRawDirty) {
+                    entry.dirtyFields = {};
+                    snapshotCardFields(index);
+                } else if (fieldKey === 'debai' || fieldKey === 'full_debai' || /^opt\d$/.test(fieldKey)) {
+                    const d = window.allParsedData[index];
+                    const clearKeys = ['debai', 'full_debai'];
+                    if (d && Array.isArray(d.options)) {
+                        d.options.forEach((_, i) => clearKeys.push(`opt${i}`));
+                    }
+                    clearKeys.forEach((k) => {
+                        delete entry.dirtyFields[k];
+                        const el = document.getElementById(`txt_${index}_${k}`);
+                        if (el) entry.savedFieldSnapshots[k] = el.value;
+                    });
+                    if (newAnswerTitle) updateCardAnswerTitleIfNeeded(index, newAnswerTitle);
+                } else {
+                    delete entry.dirtyFields[fieldKey];
+                    const el = document.getElementById(`txt_${index}_${fieldKey}`);
+                    if (el) entry.savedFieldSnapshots[fieldKey] = el.value;
+                }
+
+                refreshAllDirtyUI();
+                const via = saveRes.method === 'server'
+                    ? `vào ${saveRes.path}`
+                    : (saveRes.method === 'fsapi' ? `trực tiếp vào ${saveRes.path}` : `(đã tải về ${saveRes.path})`);
+                showQuickToast(`💾 Đã lưu câu ${entry.stt || entry.id} ${via}`);
+            } catch (err) {
+                fileObj.content = prevFileContent;
+                showQuickToast(`❌ Lỗi lưu: ${err.message || err}`);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origText;
+                }
+            }
+        }
+
+        function computeMergedRawForEntry(entry) {
+            let baseRaw = entry.rawDirty ? entry.currentRaw : entry.savedRaw;
+            const dirtyKeys = Object.keys(entry.dirtyFields || {});
+            let newAnswerTitle = '';
+            const hasSec1 = dirtyKeys.some(k => k === 'debai' || k === 'full_debai' || /^opt\d$/.test(k));
+            if (hasSec1) {
+                const r = computePatchedRawForCard(entry.index, baseRaw, 'debai');
+                baseRaw = r.updatedRaw;
+                if (r.newAnswerTitle) newAnswerTitle = r.newAnswerTitle;
+            }
+            if (dirtyKeys.includes('goiy')) {
+                baseRaw = computePatchedRawForCard(entry.index, baseRaw, 'goiy').updatedRaw;
+            }
+            if (dirtyKeys.includes('loigiai')) {
+                baseRaw = computePatchedRawForCard(entry.index, baseRaw, 'loigiai').updatedRaw;
+            }
+            if (dirtyKeys.includes('tikz')) {
+                baseRaw = computePatchedRawForCard(entry.index, baseRaw, 'tikz').updatedRaw;
+            }
+            return { mergedRaw: baseRaw, newAnswerTitle };
+        }
+
+        async function saveAllPendingChanges(btn = null, onlyFileName = null) {
+            const dirtyIndexes = getDirtyCardIndexes(onlyFileName);
+            if (dirtyIndexes.length === 0) return { ok: true, count: 0 };
+
+            const byFile = new Map();
+            dirtyIndexes.forEach((idx) => {
+                const entry = window.cardEntries[idx];
+                if (!entry) return;
+                if (!byFile.has(entry.fileName)) byFile.set(entry.fileName, []);
+                byFile.get(entry.fileName).push(entry);
+            });
+
+            if (btn) btn.disabled = true;
+            const topBtn = document.getElementById('saveAllChangesBtn');
+            const floatBtn = document.getElementById('floatingSaveAllBtn');
+            if (topBtn) topBtn.disabled = true;
+            if (floatBtn) floatBtn.disabled = true;
+
+            let savedFiles = 0;
+            let savedCards = 0;
+            const errors = [];
+
+            try {
+                for (const [fname, entries] of byFile.entries()) {
+                    const fileObj = (window.loadedFilesData || []).find(f => f.name === fname);
+                    if (!fileObj) {
+                        errors.push(`Không tìm thấy file "${fname}"`);
+                        continue;
+                    }
+                    const prevContent = fileObj.content;
+                    let nextContent = fileObj.content;
+                    const prepared = [];
+                    let patchErr = '';
+
+                    for (const entry of entries) {
+                        const rawTa = document.getElementById(`txt_${entry.index}_raw`);
+                        if (rawTa && entry.rawDirty) entry.currentRaw = rawTa.value;
+                        const { mergedRaw, newAnswerTitle } = computeMergedRawForEntry(entry);
+                        const updated = replaceEntryContentInHistoryText(nextContent, entry, mergedRaw);
+                        if (updated === null) {
+                            patchErr = `Không tìm thấy block ${entry.id || entry.stt} trong "${fname}"`;
+                            break;
+                        }
+                        nextContent = updated;
+                        prepared.push({ entry, mergedRaw, newAnswerTitle });
+                    }
+                    if (patchErr) {
+                        errors.push(patchErr);
+                        continue;
+                    }
+
+                    fileObj.content = nextContent;
+                    const res = await saveLoadedFileToDisk(fileObj);
+                    if (!res.ok) {
+                        fileObj.content = prevContent;
+                        if (!res.cancelled) errors.push(`${fname}: ${res.message}`);
+                        else errors.push(`${fname}: đã hủy lưu`);
+                        continue;
+                    }
+
+                    prepared.forEach(({ entry, mergedRaw, newAnswerTitle }) => {
+                        entry.savedRaw = mergedRaw;
+                        entry.currentRaw = mergedRaw;
+                        entry.rawDirty = false;
+                        entry.dirtyFields = {};
+                        const rawTa = document.getElementById(`txt_${entry.index}_raw`);
+                        if (rawTa) rawTa.value = mergedRaw;
+                        if (newAnswerTitle) updateCardAnswerTitleIfNeeded(entry.index, newAnswerTitle);
+                        snapshotCardFields(entry.index);
+                        savedCards++;
+                    });
+                    savedFiles++;
+                }
+            } finally {
+                if (btn) btn.disabled = false;
+                if (topBtn) topBtn.disabled = false;
+                if (floatBtn) floatBtn.disabled = false;
+                refreshAllDirtyUI();
+            }
+
+            if (errors.length === 0) {
+                showQuickToast(`💾 Đã lưu ${savedCards} câu vào ${savedFiles} file!`);
+                return { ok: true, count: savedCards };
+            }
+            showQuickToast(`⚠️ Đã lưu ${savedFiles}/${byFile.size} file. Lỗi: ${errors[0]}`);
+            return { ok: false, count: savedCards, message: errors[0] };
+        }
+
+        const _rawReparseTimers = {};
+        function onRawOutputInput(index, ta) {
+            const entry = window.cardEntries ? window.cardEntries[index] : null;
+            if (!entry || !ta) return;
+            entry.currentRaw = ta.value;
+            entry.rawDirty = (entry.currentRaw !== entry.savedRaw);
+            refreshAllDirtyUI();
+            if (_rawReparseTimers[index]) clearTimeout(_rawReparseTimers[index]);
+            _rawReparseTimers[index] = setTimeout(() => {
+                reparseCardFromRaw(index);
+            }, 320);
+        }
+
+        function toggleRawExpand(index, btn, event) {
+            if (event) event.stopPropagation();
+            const ta = document.getElementById(`txt_${index}_raw`);
+            if (!ta) return;
+            const expanded = ta.classList.toggle('is-expanded');
+            if (btn) btn.textContent = expanded ? 'Thu gọn' : 'Mở rộng';
+        }
+
+        function buildTopTikzBoxHtml(validIndex, tikzLatex, isNoImg) {
+            if (!tikzLatex) return '';
+            return `
+                <div id="tikz_box_${validIndex}" class="backup-img-wrapper dp-tikz-card">
+                    <div class="dp-tikz-hdr">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                            <span>TikZ</span>
+                            <span id="tikz_status_${validIndex}" style="font-size: 0.76rem; color: ${isNoImg ? 'var(--text-secondary)' : 'var(--warning)'};">${isNoImg ? 'Không có hình' : 'Đang chờ...'}</span>
+                        </div>
+                        <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
+                            <button id="btn_save_${validIndex}_tikz_top" type="button" class="btn-dp-save-field" style="display: none;" onclick="saveCardField(${validIndex}, 'tikz', this, event)">💾 Lưu</button>
+                            <button id="tikz_edit_top_btn_${validIndex}" type="button" class="btn-copy-header dp-tikz-zoom" onclick="toggleTikzSplitLocal(${validIndex}, 'top', event)">Sửa</button>
+                            <button type="button" class="btn-copy-header dp-tikz-regen" onclick="reRenderTikzLocal(${validIndex}, event)">Tạo lại</button>
+                            <button id="tikz_zoom_${validIndex}" type="button" class="btn-copy-header dp-tikz-zoom" onclick="openTikzModalLocal(${validIndex}, event)" style="display: none;">Phóng to</button>
+                            <button id="tikz_copy_img_${validIndex}" type="button" class="btn-copy-header dp-tikz-copyimg" onclick="copyTikzImageLocal(this, ${validIndex}, event)" style="display: none;">Copy Ảnh</button>
+                        </div>
+                    </div>
+                    <div id="tikz_top_grid_${validIndex}" class="dp-tikz-split-grid">
+                        <div class="dp-tikz-code-col">
+                            ${buildDpTikzCodeEditorHTML(`txt_${validIndex}_tikz_top`, tikzLatex, `onTikzCodeInputLocal(${validIndex}, this, 'top')`, true, `copyValue(this, 'txt_${validIndex}_tikz_top')`)}
+                        </div>
+                        <div class="dp-tikz-img-col">
+                            <div id="tikz_body_${validIndex}" style="width: 100%;">${isNoImg ? buildDpTikzBodyHTML(validIndex, 'no_image') : ''}</div>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function reparseCardFromRaw(index) {
+            const entry = window.cardEntries ? window.cardEntries[index] : null;
+            const parsedWrap = document.getElementById(`card_parsed_wrap_${index}`);
+            if (!entry || !parsedWrap) return;
+
+            const prevData = window.allParsedData[index] || {};
+            const prevTikz = (prevData.tikz_latex || '').trim();
+            const prevTikzImg = prevData.tikz_image || '';
+
+            // Save UI open states for this card
+            const openContainers = new Set();
+            parsedWrap.querySelectorAll(`[id^="container_${index}_"]`).forEach((el) => {
+                if (el.style.display && el.style.display !== 'none') {
+                    openContainers.add(el.id.replace(`container_${index}_`, ''));
+                }
+            });
+            const savedModes = {};
+            const prefix = `${index}_`;
+            Object.keys(window._dpContentModeMap || {}).forEach((k) => {
+                if (k.startsWith(prefix)) savedModes[k.slice(prefix.length)] = window._dpContentModeMap[k];
+            });
+            const topTikzGrid = document.getElementById(`tikz_top_grid_${index}`);
+            const topTikzSplit = !!(topTikzGrid && topTikzGrid.classList.contains('is-split'));
+            const fieldTikzGrid = document.getElementById(`tikz_field_grid_${index}`);
+            const fieldTikzSplit = !!(fieldTikzGrid && fieldTikzGrid.classList.contains('is-split'));
+
+            const parsed = parseNotebookOutputLocal(entry.currentRaw, index);
+            parsedWrap.innerHTML = `
+                <div class="action-buttons-grid">
+                    ${parsed.btnHtml}
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                    ${parsed.ansHtml}
+                </div>
+                <div class="parsed-fields-details">
+                    ${parsed.textHtml}
+                </div>
+            `;
+
+            // Restore open containers and View/Split modes
+            openContainers.forEach((suffix) => {
+                const c = document.getElementById(`container_${index}_${suffix}`);
+                if (c) c.style.display = 'block';
+                const ta = document.getElementById(`txt_${index}_${suffix}`);
+                if (ta) autoResize(ta);
+            });
+            Object.entries(savedModes).forEach(([suffix, mode]) => {
+                if (mode === 'view' || mode === 'split') {
+                    window._dpContentModeMap[`${index}_${suffix}`] = 'raw';
+                    setDpContentFieldMode(index, suffix, mode);
+                }
+            });
+
+            // Sync TikZ slot & header badge
+            const newTikz = (parsed.tikzLatex || '').trim();
+            const isNoImg = isNoImageTikz(newTikz);
+            const tikzSlot = document.getElementById(`card_tikz_slot_${index}`);
+            const badgeEl = document.getElementById(`card_tikz_badge_${index}`);
+            if (badgeEl) {
+                badgeEl.style.display = (newTikz && !isNoImg) ? 'inline-block' : 'none';
+            }
+            if (tikzSlot) {
+                if (newTikz !== prevTikz) {
+                    if (isNoImg) {
+                        window._dpTikzStateMap[index] = { state: 'no_image', payload: {} };
+                    }
+                    tikzSlot.innerHTML = buildTopTikzBoxHtml(index, newTikz, isNoImg);
+                    if (newTikz && !isNoImg) {
+                        renderTikzForCard(index, newTikz, window._tikzSessionId, false);
+                    }
+                } else {
+                    if (prevTikzImg && window.allParsedData[index]) {
+                        window.allParsedData[index].tikz_image = prevTikzImg;
+                    }
+                    if (newTikz && !tikzSlot.querySelector(`#tikz_box_${index}`)) {
+                        tikzSlot.innerHTML = buildTopTikzBoxHtml(index, newTikz, isNoImg);
+                    }
+                }
+            }
+            if (topTikzSplit && newTikz) {
+                const tg = document.getElementById(`tikz_top_grid_${index}`);
+                const tb = document.getElementById(`tikz_edit_top_btn_${index}`);
+                if (tg) tg.classList.add('is-split');
+                if (tb) {
+                    tb.classList.add('dp-tikz-edit-active');
+                    tb.textContent = 'Đóng sửa';
+                }
+            }
+            if (fieldTikzSplit && newTikz) {
+                const fg = document.getElementById(`tikz_field_grid_${index}`);
+                const fp = document.getElementById(`tikz_field_preview_${index}`);
+                const fb = document.getElementById(`tikz_edit_field_btn_${index}`);
+                if (fg) fg.classList.add('is-split');
+                if (fp) fp.style.display = 'block';
+                if (fb) {
+                    fb.classList.add('dp-tikz-edit-active');
+                    fb.textContent = 'Đóng sửa';
+                }
+                syncDpFieldTikzPreview(index);
+            }
+
+            parsedWrap.querySelectorAll('.tikz-code-editor-wrap > textarea').forEach((ta) => refreshTikzEditorHighlight(ta, false));
+            if (tikzSlot) {
+                tikzSlot.querySelectorAll('.tikz-code-editor-wrap > textarea').forEach((ta) => refreshTikzEditorHighlight(ta, false));
+            }
+            setTimeout(() => {
+                parsedWrap.querySelectorAll('.field-group textarea').forEach(autoResize);
+            }, 30);
+
+            entry.dirtyFields = {};
+            snapshotCardFields(index);
+            refreshAllDirtyUI();
+        }
 
         function updateFlaggedCount() {
             const flaggedCards = document.querySelectorAll('.status-btn[data-flagged="true"]');
@@ -3422,15 +4539,25 @@
         function deleteFileByName(name, event) {
             if (event) event.stopPropagation();
 
-            const conf1 = confirm(`Bạn có chắc chắn muốn xóa file "${name}" không?`);
-            if (!conf1) return;
+            if (typeof hasUnsavedChanges === 'function' && hasUnsavedChanges(name)) {
+                const confDirty = confirm(`⚠️ File "${name}" ĐANG CÓ THAY ĐỔI CHƯA LƯU!\nBạn có thực sự muốn xóa khỏi danh sách và BỎ các thay đổi này không?`);
+                if (!confDirty) return;
+            } else {
+                const conf1 = confirm(`Bạn có chắc chắn muốn xóa file "${name}" không?`);
+                if (!conf1) return;
 
-            const conf2 = confirm(`XÁC NHẬN LẠI: Bạn có thực sự muốn xóa file "${name}" khỏi danh sách dữ liệu hiện tại?`);
-            if (!conf2) return;
+                const conf2 = confirm(`XÁC NHẬN LẠI: Bạn có thực sự muốn xóa file "${name}" khỏi danh sách dữ liệu hiện tại?`);
+                if (!conf2) return;
+            }
 
+            const savedDirty = captureDirtyCardStates();
+            for (const key of Array.from(savedDirty.keys())) {
+                if (key.split('::')[0] === name) savedDirty.delete(key);
+            }
             window.loadedFilesData = window.loadedFilesData.filter(f => f.name !== name);
 
             processHistoryContent(window.loadedFilesData);
+            restoreDirtyCardStates(savedDirty);
         }
 
         function detectGradeHintFromFile(fileObj) {
@@ -3470,6 +4597,14 @@
         async function moveSingleLoadedFileToDone(fileObj, btnEl = null) {
             if (!fileObj) return { ok: false, message: 'Không tìm thấy file.' };
             if (fileObj.movedDone) return { ok: true, alreadyDone: true };
+            if (typeof hasUnsavedChanges === 'function' && hasUnsavedChanges(fileObj.name)) {
+                const saveFirst = confirm(`File "${fileObj.name}" đang có thay đổi chưa lưu.\nBấm OK để LƯU trước khi chuyển vào Done, hoặc Cancel để hủy chuyển.`);
+                if (!saveFirst) return { ok: false, message: `Đã hủy chuyển "${fileObj.name}" (chưa lưu thay đổi).` };
+                const saveRes = await saveAllPendingChanges(null, fileObj.name);
+                if (!saveRes.ok) {
+                    return { ok: false, message: `Không thể lưu "${fileObj.name}" trước khi chuyển Done: ${saveRes.message || ''}` };
+                }
+            }
             if (btnEl) {
                 btnEl.disabled = true;
                 btnEl.textContent = 'Đang chuyển...';
@@ -3481,14 +4616,26 @@
                     body: JSON.stringify({
                         filename: fileObj.name,
                         size: fileObj.size || null,
-                        preview: (fileObj.content || '').slice(0, 300),
+                        preview: (fileObj.originalPreview || fileObj.content || '').slice(0, 300),
                         grade_hint: detectGradeHintFromFile(fileObj)
                     })
                 });
                 const data = await res.json();
                 if (data.status === 'success' || data.status === 'already_done') {
+                    const oldName = fileObj.name;
                     fileObj.movedDone = true;
                     fileObj.doneDest = data.dest || data.dest_dir || 'Done';
+                    if (data.dest && data.status === 'success') {
+                        fileObj.resolvedPath = `mep:${data.dest}`;
+                    }
+                    if (data.new_filename && data.new_filename !== oldName) {
+                        fileObj.name = data.new_filename;
+                        if (window.cardEntries) {
+                            Object.values(window.cardEntries).forEach((entry) => {
+                                if (entry && entry.fileName === oldName) entry.fileName = data.new_filename;
+                            });
+                        }
+                    }
                     if (btnEl) {
                         btnEl.classList.add('is-done');
                         btnEl.disabled = true;
@@ -3574,6 +4721,7 @@
             const container = document.getElementById('card_container');
             container.innerHTML = '';
             window.allParsedData = {};
+            window.cardEntries = {};
             window.tikzRenderPromises = {};
             window._tikzSessionId++;
             const currentTikzSession = window._tikzSessionId;
@@ -3692,8 +4840,9 @@
                     </div>`;
                 }
 
-                const blocks = text.split(/={30,}\n?|-{50,}\n?/);
-                blocks.forEach((block) => {
+                const parts = text.split(/(={30,}\n?|-{50,}\n?)/);
+                for (let pIdx = 0; pIdx < parts.length; pIdx += 2) {
+                    const block = parts[pIdx];
                     const lines = block.split('\n');
                     let stt = '';
                     let id = '';
@@ -3721,7 +4870,7 @@
                         }
                     }
 
-                    if (!stt && !id) return;
+                    if (!stt && !id) continue;
 
                     const rawNotebookContent = contentArr.join('\n').trim();
                     const key = id || `NO_ID_${entryCounter++}`;
@@ -3731,9 +4880,10 @@
                         id: id,
                         status: status,
                         rawNotebookContent: rawNotebookContent,
-                        fileName: fileName
+                        fileName: fileName,
+                        sourceBlockIdx: pIdx
                     });
-                });
+                }
             });
 
             headerHtml += '</div>';
@@ -3754,37 +4904,28 @@
 
             sortedEntries.forEach((entry) => {
                 const parsed = parseNotebookOutputLocal(entry.rawNotebookContent, validIndex);
+                window.cardEntries[validIndex] = {
+                    index: validIndex,
+                    stt: entry.stt,
+                    id: entry.id,
+                    status: entry.status,
+                    fileName: entry.fileName,
+                    sourceBlockIdx: entry.sourceBlockIdx,
+                    savedRaw: entry.rawNotebookContent,
+                    currentRaw: entry.rawNotebookContent,
+                    rawDirty: false,
+                    dirtyFields: {},
+                    savedFieldSnapshots: {}
+                };
                 const isNoImg = isNoImageTikz(parsed.tikzLatex);
                 if (parsed.tikzLatex && !isNoImg) {
                     tikzJobs.push({ index: validIndex, code: parsed.tikzLatex });
                 }
-                const tikzBadge = (parsed.tikzLatex && !isNoImg) ? `<span style="font-size: 0.72rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--mep-lightblue-container); color: var(--mep-on-lightblue-container); margin-left: 0.25rem;" title="Có hình vẽ LaTeX/TikZ (Mục 5)">TikZ</span>` : '';
+                const tikzBadge = `<span id="card_tikz_badge_${validIndex}" style="display: ${(parsed.tikzLatex && !isNoImg) ? 'inline-block' : 'none'}; font-size: 0.72rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--mep-lightblue-container); color: var(--mep-on-lightblue-container); margin-left: 0.25rem;" title="Có hình vẽ LaTeX/TikZ (Mục 5)">TikZ</span>`;
                 if (isNoImg) {
                     window._dpTikzStateMap[validIndex] = { state: 'no_image', payload: {} };
                 }
-                const tikzPreviewHtml = parsed.tikzLatex ? `
-                <div id="tikz_box_${validIndex}" class="backup-img-wrapper dp-tikz-card">
-                    <div class="dp-tikz-hdr">
-                        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-                            <span>TikZ</span>
-                            <span id="tikz_status_${validIndex}" style="font-size: 0.76rem; color: ${isNoImg ? 'var(--text-secondary)' : 'var(--warning)'};">${isNoImg ? 'Không có hình' : 'Đang chờ...'}</span>
-                        </div>
-                        <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
-                            <button id="tikz_edit_top_btn_${validIndex}" type="button" class="btn-copy-header dp-tikz-zoom" onclick="toggleTikzSplitLocal(${validIndex}, 'top', event)">Sửa</button>
-                            <button type="button" class="btn-copy-header dp-tikz-regen" onclick="reRenderTikzLocal(${validIndex}, event)">Tạo lại</button>
-                            <button id="tikz_zoom_${validIndex}" type="button" class="btn-copy-header dp-tikz-zoom" onclick="openTikzModalLocal(${validIndex}, event)" style="display: none;">Phóng to</button>
-                            <button id="tikz_copy_img_${validIndex}" type="button" class="btn-copy-header dp-tikz-copyimg" onclick="copyTikzImageLocal(this, ${validIndex}, event)" style="display: none;">Copy Ảnh</button>
-                        </div>
-                    </div>
-                    <div id="tikz_top_grid_${validIndex}" class="dp-tikz-split-grid">
-                        <div class="dp-tikz-code-col">
-                            ${buildDpTikzCodeEditorHTML(`txt_${validIndex}_tikz_top`, parsed.tikzLatex, `onTikzCodeInputLocal(${validIndex}, this, 'top')`, true, `copyValue(this, 'txt_${validIndex}_tikz_top')`)}
-                        </div>
-                        <div class="dp-tikz-img-col">
-                            <div id="tikz_body_${validIndex}" style="width: 100%;">${isNoImg ? buildDpTikzBodyHTML(validIndex, 'no_image') : ''}</div>
-                        </div>
-                    </div>
-                </div>` : '';
+                const tikzPreviewHtml = buildTopTikzBoxHtml(validIndex, parsed.tikzLatex, isNoImg);
                 const isSuccess = entry.status.toLowerCase().includes('thành công');
 
                 const imgData = (entry.id && window.questionImagesMap) ? window.questionImagesMap.get(entry.id.trim()) : null;
@@ -3827,7 +4968,7 @@
                             <button class="btn-search-header" onclick="quickEditLMS('${entry.id}', this, event)" title="Tìm kiếm & Mở Edit ngay trên LMS">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                             </button>` : ''}
-                            ${imgBadge}${tikzBadge}
+                            ${imgBadge}${tikzBadge}<span id="card_dirty_badge_${validIndex}" class="dp-dirty-badge" style="display: none; margin-left: 0.25rem;">Chưa lưu</span>
                             <span style="color: var(--text-secondary); font-size: 0.75rem; margin-left: 0.5rem; font-style: italic; opacity: 0.8; display: inline-flex; align-items: center; gap: 0.25rem;">
                                 ${entry.fileName}
                                 <button class="btn-copy-header" onclick="copyFileNameNoExt('${entry.fileName.replace(/'/g, "\\'")}', this, event)" title="Copy tên file history (không có đuôi .txt)">
@@ -3843,10 +4984,23 @@
                     
                     <div class="section-body" id="card_body_${validIndex}">
                         ${imgHtml}
-                        ${tikzPreviewHtml}
-                        <textarea rows="4" readonly style="margin-bottom: 0.5rem; resize: vertical; max-height: 150px; overflow-y: auto;">${entry.rawNotebookContent}</textarea>
+                        <div id="card_tikz_slot_${validIndex}">${tikzPreviewHtml}</div>
+                        <div id="raw_box_${validIndex}" class="dp-raw-box">
+                            <div class="dp-raw-hdr">
+                                <span class="dp-raw-title">
+                                    Output gốc
+                                    <span id="raw_dirty_badge_${validIndex}" class="dp-dirty-badge" style="display: none;">Chưa lưu</span>
+                                </span>
+                                <div class="dp-raw-actions">
+                                    <button id="btn_save_${validIndex}_raw" type="button" class="btn-dp-save-field" style="display: none;" onclick="saveCardField(${validIndex}, 'raw', this, event)">💾 Lưu</button>
+                                    <button type="button" class="btn-copy-header dp-raw-toggle-btn" onclick="toggleRawExpand(${validIndex}, this, event)">Mở rộng</button>
+                                    <button type="button" class="btn-copy-header dp-raw-toggle-btn" onclick="copyValue(this, 'txt_${validIndex}_raw')" title="Copy Output gốc">Copy</button>
+                                </div>
+                            </div>
+                            <textarea id="txt_${validIndex}_raw" class="dp-raw-output-ta" rows="6" spellcheck="false" oninput="onRawOutputInput(${validIndex}, this)">${escapeHtmlText(entry.rawNotebookContent)}</textarea>
+                        </div>
                         
-                        <div style="display: flex; flex-direction: column; gap: 1rem;">
+                        <div id="card_parsed_wrap_${validIndex}" style="display: flex; flex-direction: column; gap: 1rem;">
                             <div class="action-buttons-grid">
                                 ${parsed.btnHtml}
                             </div>
@@ -3879,6 +5033,10 @@
             }
 
             container.innerHTML = headerHtml + html;
+            for (let ci = 0; ci < validIndex; ci++) {
+                snapshotCardFields(ci);
+            }
+            refreshAllDirtyUI();
             container.querySelectorAll('.tikz-code-editor-wrap > textarea').forEach((ta) => refreshTikzEditorHighlight(ta, false));
             if (tikzJobs.length > 0) {
                 runTikzQueueForCards(tikzJobs, currentTikzSession, 2);
@@ -5266,6 +6424,7 @@
                             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
                                 <label>${label}</label>
                                 <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                    <button id="btn_save_${index}_${idSuffix}" type="button" class="btn-dp-save-field" style="display: none;" onclick="saveCardField(${index}, '${idSuffix}', this, event)">💾 Lưu</button>
                                     <button id="tikz_edit_field_btn_${index}" type="button" class="btn-colored-copy mep-btn-blue-soft" style="font-size: 12px; padding: 4px 10px;" onclick="toggleTikzSplitLocal(${index}, 'field', event)">Sửa</button>
                                     <button class="btn-copy-header" style="padding: 4px 7px;" onclick="toggleSingle(this, '${containerId}', '${textId}')" title="Mở rộng / Thu gọn">
                                         <svg style="transition: transform 0.25s ease;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -5311,6 +6470,7 @@
                             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
                                 <label>${label}</label>
                                 <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                    <button id="btn_save_${index}_${idSuffix}" type="button" class="btn-dp-save-field" style="display: none;" onclick="saveCardField(${index}, '${idSuffix}', this, event)">💾 Lưu</button>
                                     <button id="btn_view_${index}_${idSuffix}" type="button" class="btn-colored-copy" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, '${idSuffix}', 'view', event)">View</button>
                                     <button id="btn_edit_${index}_${idSuffix}" type="button" class="btn-colored-copy mep-btn-blue-soft" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, '${idSuffix}', 'split', event)">Sửa</button>
                                     <button class="btn-copy-header" style="padding: 4px 7px;" onclick="toggleSingle(this, '${containerId}', '${textId}')" title="Mở rộng / Thu gọn">
@@ -5369,6 +6529,7 @@
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
                             <label class="dp-full-label">Đề bài đầy đủ</label>
                             <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                <button id="btn_save_${index}_full_debai" type="button" class="btn-dp-save-field" style="display: none;" onclick="saveCardField(${index}, 'full_debai', this, event)">💾 Lưu</button>
                                 <button id="btn_view_${index}_full_debai" type="button" class="btn-colored-copy" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, 'full_debai', 'view', event)">View</button>
                                 <button id="btn_edit_${index}_full_debai" type="button" class="btn-colored-copy mep-btn-blue-soft" style="font-size: 12px; padding: 4px 10px;" onclick="setDpContentFieldMode(${index}, 'full_debai', 'split', event)">Sửa</button>
                                 <button class="btn-copy-header dp-full-toggle" onclick="toggleSingle(this, '${fullContainerId}', '${fullTextId}')" title="Mở rộng / Thu gọn">
@@ -5382,7 +6543,7 @@
                         <div id="${fullContainerId}" style="display: none; margin-top: 8px;">
                             <div id="grid_${index}_full_debai" class="mep-content-grid">
                                 <div class="mep-content-raw-col">
-                                    <textarea id="${fullTextId}" style="height: auto; overflow: hidden; resize: none;" spellcheck="false" oninput="onDpContentInput(${index}, 'full_debai', this)">${fullPromptVal}</textarea>
+                                    <textarea id="${fullTextId}" style="height: auto; overflow: hidden; resize: none;" spellcheck="false" oninput="onDpContentInput(${index}, 'full_debai', this)">${escapeHtmlText(fullPromptVal)}</textarea>
                                 </div>
                                 <div class="mep-content-view-col">
                                     <div id="view_${index}_full_debai" class="mep-math-view"></div>
@@ -5871,6 +7032,13 @@
         loadQuickPrompts();
 
         document.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key && e.key.toLowerCase() === 's') {
+                if (typeof hasUnsavedChanges === 'function' && hasUnsavedChanges()) {
+                    e.preventDefault();
+                    saveAllPendingChanges();
+                }
+                return;
+            }
             if (e.key === 'Escape') {
                 if (verbState.open) closeVerbOverlay();
                 closePromptConfigModal();

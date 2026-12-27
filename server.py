@@ -379,6 +379,149 @@ def move_history_file_to_done(filename, file_size=None, preview="", grade_hint=N
         }
 
 
+def _resolve_history_path_token(token):
+    if not token or not isinstance(token, str):
+        return None
+    if ":" not in token:
+        return None
+    prefix, rel = token.split(":", 1)
+    prefix = prefix.strip().lower()
+    rel = rel.strip().replace("\\", "/").lstrip("/")
+    if not rel:
+        return None
+    if prefix == "mep":
+        base_dir = HISTORY_DIR
+    elif prefix == "legacy":
+        base_dir = LEGACY_HISTORY_DIR
+    else:
+        return None
+    if not os.path.isdir(base_dir):
+        return None
+    real_base = os.path.realpath(base_dir)
+    real_target = os.path.realpath(os.path.join(real_base, *rel.split("/")))
+    if not real_target.startswith(real_base + os.sep):
+        return None
+    if os.path.isfile(real_target):
+        return real_target
+    return None
+
+
+def _make_history_path_token(filepath):
+    real_target = os.path.realpath(filepath)
+    real_mep = os.path.realpath(HISTORY_DIR)
+    if real_target.startswith(real_mep + os.sep):
+        rel = os.path.relpath(real_target, real_mep).replace("\\", "/")
+        return f"mep:{rel}", rel
+    if os.path.isdir(LEGACY_HISTORY_DIR):
+        real_leg = os.path.realpath(LEGACY_HISTORY_DIR)
+        if real_target.startswith(real_leg + os.sep):
+            rel = os.path.relpath(real_target, real_leg).replace("\\", "/")
+            return f"legacy:{rel}", f"Auto_Edit_Tool/history/{rel}"
+    return "", os.path.basename(filepath)
+
+
+def save_history_file_content(
+    filename,
+    content,
+    original_size=None,
+    original_preview="",
+    grade_hint=None,
+    resolved_path=None,
+):
+    with _history_lock:
+        if not isinstance(content, str):
+            return {"status": "error", "message": "Nội dung lưu không hợp lệ."}
+        ensure_grade_history_dirs(HISTORY_DIR)
+        clean_name = os.path.basename(str(filename or "").strip())
+        if not clean_name:
+            return {"status": "error", "message": "Thiếu tên file history."}
+        if not clean_name.lower().endswith(".txt"):
+            clean_name += ".txt"
+
+        target_path = _resolve_history_path_token(resolved_path)
+
+        if not target_path:
+            hint_folder = normalize_grade_folder(grade_hint)
+            search_dirs = []
+            if hint_folder:
+                search_dirs.append(os.path.join(HISTORY_DIR, hint_folder))
+                search_dirs.append(os.path.join(HISTORY_DIR, hint_folder, "Done"))
+            for g in GRADE_NUMBERS:
+                search_dirs.append(os.path.join(HISTORY_DIR, f"Lớp {g}"))
+                search_dirs.append(os.path.join(HISTORY_DIR, f"Lớp {g}", "Done"))
+            search_dirs.append(HISTORY_DIR)
+            search_dirs.append(os.path.join(HISTORY_DIR, "Done"))
+            search_dirs.append(os.path.join(HISTORY_DIR, "Chua_phan_loai"))
+            if os.path.isdir(LEGACY_HISTORY_DIR):
+                if hint_folder:
+                    search_dirs.append(os.path.join(LEGACY_HISTORY_DIR, hint_folder))
+                    search_dirs.append(os.path.join(LEGACY_HISTORY_DIR, hint_folder, "Done"))
+                for g in GRADE_NUMBERS:
+                    search_dirs.append(os.path.join(LEGACY_HISTORY_DIR, f"Lớp {g}"))
+                    search_dirs.append(os.path.join(LEGACY_HISTORY_DIR, f"Lớp {g}", "Done"))
+                search_dirs.append(LEGACY_HISTORY_DIR)
+                search_dirs.append(os.path.join(LEGACY_HISTORY_DIR, "Done"))
+
+            matches = []
+            seen = set()
+            for d in search_dirs:
+                cand = os.path.join(d, clean_name)
+                norm = os.path.normcase(os.path.abspath(cand))
+                if norm in seen:
+                    continue
+                seen.add(norm)
+                if os.path.isfile(cand):
+                    matches.append(cand)
+
+            if not matches:
+                return {
+                    "status": "not_found",
+                    "message": f"Không tìm thấy '{clean_name}' trong các thư mục history.",
+                }
+            if len(matches) == 1:
+                target_path = matches[0]
+            else:
+                matches.sort(
+                    key=lambda p: _score_history_match(p, original_size, original_preview),
+                    reverse=True,
+                )
+                target_path = matches[0]
+
+        tmp_path = None
+        try:
+            target_dir = os.path.dirname(target_path)
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                newline="\n",
+                dir=target_dir,
+                delete=False,
+                suffix=".tmp",
+            ) as tmp_f:
+                tmp_path = tmp_f.name
+                tmp_f.write(content)
+                tmp_f.flush()
+            os.replace(tmp_path, target_path)
+            tmp_path = None
+        except Exception as e:
+            if tmp_path and os.path.exists(tmp_path):
+                try:
+                    os.remove(tmp_path)
+                except Exception:
+                    pass
+            return {"status": "error", "message": f"Lỗi ghi file '{clean_name}': {e}"}
+
+        token, display_path = _make_history_path_token(target_path)
+        new_size = os.path.getsize(target_path)
+        log(f"💾 Đã lưu chỉnh sửa history: {display_path} ({new_size} bytes)", "OK")
+        return {
+            "status": "success",
+            "path": display_path,
+            "resolved_path": token,
+            "new_size": new_size,
+        }
+
+
 def find_backup_image_data_url(backup_folder, question_id):
     folder_path = _resolve_backup_folder(backup_folder)
     if not folder_path or not question_id:
@@ -1762,6 +1905,22 @@ class MathEditPlusHandler(BaseHTTPRequestHandler):
                     file_size=data.get("size"),
                     preview=data.get("preview", ""),
                     grade_hint=data.get("grade_hint", ""),
+                )
+                self._write_json(res)
+            except Exception as e:
+                self._write_json({"status": "error", "message": str(e)})
+            return
+
+        if path == "/history/save_content":
+            try:
+                data = self._read_json()
+                res = save_history_file_content(
+                    filename=data.get("filename", ""),
+                    content=data.get("content"),
+                    original_size=data.get("original_size"),
+                    original_preview=data.get("original_preview", ""),
+                    grade_hint=data.get("grade_hint", ""),
+                    resolved_path=data.get("resolved_path", ""),
                 )
                 self._write_json(res)
             except Exception as e:
