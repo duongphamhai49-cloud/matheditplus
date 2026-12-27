@@ -6392,6 +6392,7 @@
                 res = res.replace(/\\iff\b/g, '\\Leftrightarrow');
                 res = res.replace(/\\vec(?![a-zA-Z])/g, '\\overrightarrow');
                 res = res.replace(/\{,\}/g, ',');
+                res = res.replace(/\\bigg\\vert\{\}/g, '\\bigg|');
                 return res;
             }
 

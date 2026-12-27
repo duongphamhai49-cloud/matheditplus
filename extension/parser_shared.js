@@ -355,7 +355,8 @@
             .replace(/\\implies\b/g, '\\Rightarrow')
             .replace(/\\iff\b/g, '\\Leftrightarrow')
             .replace(/\\vec(?![a-zA-Z])/g, '\\overrightarrow')
-            .replace(/\{,\}/g, ',');
+            .replace(/\{,\}/g, ',')
+            .replace(/\\bigg\\vert\{\}/g, '\\bigg|');
     }
 
     function formatLatexBrackets(text) {
