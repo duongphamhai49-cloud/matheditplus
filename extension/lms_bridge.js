@@ -1,7 +1,7 @@
 (() => {
     'use strict';
 
-    const BRIDGE_VERSION = '20261209_v16';
+    const BRIDGE_VERSION = '20261228_v17';
     if (window.__MEP_LMS_VERSION__ === BRIDGE_VERSION && window.__MEP_LMS_API) return;
     window.__MEP_LMS_BRIDGE__ = true;
     window.__MEP_LMS_VERSION__ = BRIDGE_VERSION;
@@ -468,6 +468,7 @@
 
     async function searchQuestion(questionId) {
         await closeAnyOpenEditModal();
+        resetTableHorizontalScroll();
 
         const inpFound = findSearchInput();
         const searchInput = inpFound.el;
@@ -529,12 +530,17 @@
         }
 
         const panelDeadline = Date.now() + 2000;
+        let foundPanel = null;
         while (Date.now() < panelDeadline) {
             const p = document.getElementById(`question-wrapper-id-${questionId}`) ||
                 Array.from(document.querySelectorAll('div.question-panel, div[id^="question-wrapper-id-"], div.question-panel__content')).find(isElementVisible);
-            if (p && p.offsetHeight > 30) break;
+            if (p && p.offsetHeight > 30) {
+                foundPanel = p;
+                break;
+            }
             await sleep(100);
         }
+        resetTableHorizontalScroll(foundPanel);
         await sleep(120);
         return { ok: true, inputReason: inpFound.reason, btnReason: btnFound.reason };
     }
@@ -582,27 +588,242 @@
         return document.scrollingElement || document.documentElement || document.body;
     }
 
-    async function scrollTargetOffsetToTop(target, sc, offsetY) {
+    function setElementScrollLeftInstant(el, value) {
+        if (!el) return;
+        const targetLeft = Math.max(0, Number(value) || 0);
+        try {
+            if (typeof el.scrollTo === 'function') {
+                el.scrollTo({ left: targetLeft, behavior: 'instant' });
+                return;
+            }
+        } catch (_) {}
+        try { el.scrollLeft = targetLeft; } catch (_) {}
+    }
+
+    function setElementScrollTopInstant(el, value) {
+        if (!el) return;
+        const targetTop = Math.max(0, Number(value) || 0);
+        try {
+            if (typeof el.scrollTo === 'function') {
+                el.scrollTo({ top: targetTop, behavior: 'instant' });
+                return;
+            }
+        } catch (_) {}
+        try { el.scrollTop = targetTop; } catch (_) {}
+    }
+
+    function getStickyLeftBound(target, defaultLeft) {
+        let safeLeft = defaultLeft;
+        try {
+            const cell = typeof target.closest === 'function' ? target.closest('td, th') : null;
+            const row = cell && typeof cell.closest === 'function' ? cell.closest('tr') : null;
+            if (!cell || !row || !row.children) return safeLeft;
+            for (const sib of Array.from(row.children)) {
+                if (sib === cell) break;
+                const tag = sib.tagName;
+                if (tag !== 'TD' && tag !== 'TH') continue;
+                try {
+                    const st = window.getComputedStyle(sib);
+                    if (st && st.position === 'sticky') {
+                        const sr = sib.getBoundingClientRect();
+                        if (sr.width > 0 && sr.right > safeLeft) {
+                            safeLeft = sr.right;
+                        }
+                    }
+                } catch (_) {}
+            }
+        } catch (_) {}
+        return safeLeft;
+    }
+
+    function getClippingBounds(el) {
+        const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+        const vh = window.innerHeight || document.documentElement.clientHeight || 720;
+        let left = 0;
+        let top = 0;
+        let right = vw;
+        let bottom = vh;
+        let cur = el ? el.parentElement : null;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+            try {
+                const st = window.getComputedStyle(cur);
+                if (!st || st.display === 'inline') {
+                    cur = cur.parentElement;
+                    continue;
+                }
+                const ovX = st.overflowX;
+                const ovY = st.overflowY;
+                const clipsX = (ovX === 'auto' || ovX === 'scroll' || ovX === 'hidden' || ovX === 'clip' || ovX === 'overlay');
+                const clipsY = (ovY === 'auto' || ovY === 'scroll' || ovY === 'hidden' || ovY === 'clip' || ovY === 'overlay');
+                if (clipsX || clipsY) {
+                    const sr = cur.getBoundingClientRect();
+                    if (clipsX && sr.width > 0) {
+                        left = Math.max(left, sr.left);
+                        right = Math.min(right, sr.right);
+                    }
+                    if (clipsY && sr.height > 0) {
+                        top = Math.max(top, sr.top);
+                        bottom = Math.min(bottom, sr.bottom);
+                    }
+                }
+            } catch (_) {}
+            cur = cur.parentElement;
+        }
+        return { left, top, right, bottom, vw, vh };
+    }
+
+    function getHorizontalScrollAncestors(el) {
+        const list = [];
+        let cur = el ? el.parentElement : null;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+            try {
+                if (cur.scrollWidth > cur.clientWidth + 2 || cur.scrollLeft > 0) {
+                    list.push(cur);
+                }
+            } catch (_) {}
+            cur = cur.parentElement;
+        }
+        return list;
+    }
+
+    function getVerticalScrollAncestors(el) {
+        const list = [];
+        let cur = el ? el.parentElement : null;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+            try {
+                const st = window.getComputedStyle(cur);
+                const ov = st && st.overflowY;
+                const scrollableY = (ov === 'auto' || ov === 'scroll' || ov === 'overlay') && cur.scrollHeight > cur.clientHeight + 2;
+                if (scrollableY || cur.scrollTop > 0) {
+                    list.push(cur);
+                }
+            } catch (_) {}
+            cur = cur.parentElement;
+        }
+        return list;
+    }
+
+    function resetHorizontalWindowAndDoc() {
+        try {
+            if (window.scrollX > 0) {
+                try { window.scrollTo({ left: 0, top: window.scrollY, behavior: 'instant' }); }
+                catch (_) { window.scrollTo(0, window.scrollY); }
+            }
+        } catch (_) {}
+        try { if (document.documentElement && document.documentElement.scrollLeft > 0) document.documentElement.scrollLeft = 0; } catch (_) {}
+        try { if (document.body && document.body.scrollLeft > 0) document.body.scrollLeft = 0; } catch (_) {}
+    }
+
+    function resetTableHorizontalScroll(anchorEl = null) {
+        resetHorizontalWindowAndDoc();
+        const visited = new Set();
+        const candidates = [
+            anchorEl,
+            ...Array.from(document.querySelectorAll('.question-panel, [id^="question-wrapper-id-"], table.tw-table, .tw-table-scroll-container, .pane-scrollable'))
+        ].filter(Boolean);
+        for (const el of candidates) {
+            if (el.classList && (el.classList.contains('pane-scrollable') || el.classList.contains('tw-table-scroll-container')) && !visited.has(el)) {
+                visited.add(el);
+                try {
+                    if (el.scrollLeft > 0) setElementScrollLeftInstant(el, 0);
+                } catch (_) {}
+            }
+            for (const anc of getHorizontalScrollAncestors(el)) {
+                if (visited.has(anc)) continue;
+                visited.add(anc);
+                try {
+                    if (anc.scrollLeft > 0) setElementScrollLeftInstant(anc, 0);
+                } catch (_) {}
+            }
+        }
+    }
+
+    function distributeHorizontalScroll(ancestors, deltaX) {
+        let leftover = deltaX;
+        for (const anc of ancestors) {
+            if (Math.abs(leftover) <= 0.5) break;
+            try {
+                const prev = anc.scrollLeft;
+                setElementScrollLeftInstant(anc, prev + leftover);
+                const moved = anc.scrollLeft - prev;
+                leftover -= moved;
+            } catch (_) {}
+        }
+        if (Math.abs(leftover) > 0.5) {
+            try {
+                try { window.scrollBy({ left: leftover, top: 0, behavior: 'instant' }); }
+                catch (_) { window.scrollBy(leftover, 0); }
+            } catch (_) {}
+        }
+    }
+
+    function alignTargetHorizontal(target, offsetX = 0) {
+        if (!target) return;
+        const hAncestors = getHorizontalScrollAncestors(target);
+        if (offsetX <= 0) {
+            resetHorizontalWindowAndDoc();
+            for (const anc of hAncestors) {
+                try {
+                    if (anc.scrollLeft > 0) setElementScrollLeftInstant(anc, 0);
+                } catch (_) {}
+            }
+            const bounds = getClippingBounds(target);
+            const r = target.getBoundingClientRect();
+            if (r.left < bounds.left - 1) {
+                distributeHorizontalScroll(hAncestors, r.left - bounds.left);
+            } else if (r.right > bounds.right + 1) {
+                const safeLeftBound = getStickyLeftBound(target, bounds.left);
+                const maxSafeRightShift = Math.max(0, r.left - safeLeftBound - 2);
+                const shift = Math.min(r.right - bounds.right + 4, maxSafeRightShift);
+                if (shift > 1) {
+                    distributeHorizontalScroll(hAncestors, shift);
+                }
+            }
+        } else {
+            const bounds = getClippingBounds(target);
+            const r = target.getBoundingClientRect();
+            const deltaX = (r.left + offsetX) - (bounds.left + 4);
+            if (Math.abs(deltaX) > 1) {
+                distributeHorizontalScroll(hAncestors, deltaX);
+            }
+        }
+    }
+
+    async function scrollTargetOffsetToTop(target, sc, offsetY, offsetX = 0) {
+        alignTargetHorizontal(target, offsetX);
+
         let scTop = 0;
-        if (sc && sc !== document.scrollingElement && sc !== document.documentElement && sc !== document.body) {
+        const isDocScroll = !sc || sc === document.scrollingElement || sc === document.documentElement || sc === document.body;
+        if (!isDocScroll) {
             try { scTop = Math.max(0, sc.getBoundingClientRect().top); } catch (_) {}
         }
         const padTop = scTop + 12;
         const rBefore = target.getBoundingClientRect();
         const delta = (rBefore.top + offsetY) - padTop;
         if (Math.abs(delta) > 1) {
-            if (sc && sc !== document.scrollingElement && sc !== document.documentElement && sc !== document.body) {
-                const prev = sc.scrollTop;
-                sc.scrollTop += delta;
-                const moved = sc.scrollTop - prev;
-                const leftover = delta - moved;
-                if (Math.abs(leftover) > 1) {
-                    window.scrollBy(0, leftover);
-                }
-            } else {
-                window.scrollBy(0, delta);
+            let leftover = delta;
+            const vAncestors = [];
+            if (!isDocScroll) vAncestors.push(sc);
+            for (const anc of getVerticalScrollAncestors(target)) {
+                if (!vAncestors.includes(anc)) vAncestors.push(anc);
+            }
+            for (const anc of vAncestors) {
+                if (Math.abs(leftover) <= 0.5) break;
+                try {
+                    const prev = anc.scrollTop;
+                    setElementScrollTopInstant(anc, prev + leftover);
+                    const moved = anc.scrollTop - prev;
+                    leftover -= moved;
+                } catch (_) {}
+            }
+            if (Math.abs(leftover) > 0.5) {
+                try {
+                    try { window.scrollBy({ left: 0, top: leftover, behavior: 'instant' }); }
+                    catch (_) { window.scrollBy(0, leftover); }
+                } catch (_) {}
             }
         }
+        alignTargetHorizontal(target, offsetX);
         await nextFrames(2);
         await sleep(55);
     }
@@ -650,13 +871,16 @@
             const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
             const vh = window.innerHeight || document.documentElement.clientHeight || 720;
             const cx = Math.max(4, Math.min(vw - 4, tr.left + tr.width * 0.5));
-            const leftX = Math.max(4, Math.min(vw - 4, tr.left + 12));
+            const xs = Array.from(new Set(
+                [cx, tr.left + 12, tr.left + 40, tr.left + 72]
+                    .map((x) => Math.round(Math.max(4, Math.min(vw - 4, x))))
+            ));
             const ys = [4, 24, 48, 72, tr.top + 6, tr.top + 32, tr.top + tr.height * 0.5]
                 .map((y) => Math.round(Math.max(2, Math.min(vh - 2, y))));
             for (let pass = 0; pass < 3; pass++) {
                 let hidAny = false;
                 for (const y of ys) {
-                    for (const x of [cx, leftX]) {
+                    for (const x of xs) {
                         const stack = document.elementsFromPoint(x, y) || [];
                         for (const topEl of stack) {
                             if (!topEl || topEl === target || topEl === document.body || topEl === document.documentElement) break;
@@ -675,26 +899,15 @@
 
     function measureCaptureSlice(target, sc, source) {
         const r = target.getBoundingClientRect();
-        const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
-        const vh = window.innerHeight || document.documentElement.clientHeight || 720;
+        const bounds = getClippingBounds(target);
+        const vw = bounds.vw;
+        const vh = bounds.vh;
         const dpr = window.devicePixelRatio || 1;
 
-        let scLeft = 0;
-        let scTop = 0;
-        let scRight = vw;
-        let scBot = vh;
-        if (sc && sc !== document.scrollingElement && sc !== document.documentElement && sc !== document.body) {
-            const sr = sc.getBoundingClientRect();
-            scLeft = Math.max(0, sr.left);
-            scTop = Math.max(0, sr.top);
-            scRight = Math.min(vw, sr.right);
-            scBot = Math.min(vh, sr.bottom);
-        }
-
-        const clipLeft = Math.max(0, scLeft, r.left);
-        const clipRight = Math.min(vw, scRight, r.right);
-        const clipTop = Math.max(0, scTop, r.top);
-        const clipBottom = Math.min(vh, scBot, r.bottom);
+        const clipLeft = Math.max(0, bounds.left, r.left);
+        const clipRight = Math.min(vw, bounds.right, r.right);
+        const clipTop = Math.max(0, bounds.top, r.top);
+        const clipBottom = Math.min(vh, bounds.bottom, r.bottom);
 
         return {
             ok: true,
@@ -712,7 +925,18 @@
             },
             destX: Math.max(0, Math.round(clipLeft - r.left)),
             destY: Math.max(0, Math.round(clipTop - r.top)),
-            coveredBottomY: Math.max(0, clipBottom - r.top)
+            coveredBottomY: Math.max(0, clipBottom - r.top),
+            coveredRightX: Math.max(0, clipRight - r.left),
+            debug: {
+                ver: BRIDGE_VERSION,
+                dx: Math.max(0, Math.round(clipLeft - r.left)),
+                rL: Math.round(r.left),
+                rR: Math.round(r.right),
+                bL: Math.round(bounds.left),
+                bR: Math.round(bounds.right),
+                sL: getHorizontalScrollAncestors(target).map((a) => Math.round(a.scrollLeft)).join(',') || '0',
+                wX: Math.round(window.scrollX || 0)
+            }
         };
     }
 
@@ -748,18 +972,18 @@
         captureRestoreState = { ...restore, target, source: picked.source };
 
         hideObstructingOverlays(target);
-        await scrollTargetOffsetToTop(target, sc, 0);
+        await scrollTargetOffsetToTop(target, sc, 0, 0);
         hideObstructingOverlays(target);
         await nextFrames(2);
         return measureCaptureSlice(target, sc, picked.source);
     }
 
-    async function scrollCaptureSlice(offsetY) {
+    async function scrollCaptureSlice(offsetY, offsetX = 0) {
         if (!captureRestoreState || !captureRestoreState.target || !captureRestoreState.target.isConnected) {
             throw new Error('Capture target bị mất khỏi DOM khi đang cuộn.');
         }
         const { target, sc, source } = captureRestoreState;
-        await scrollTargetOffsetToTop(target, sc, Number(offsetY) || 0);
+        await scrollTargetOffsetToTop(target, sc, Number(offsetY) || 0, Number(offsetX) || 0);
         hideObstructingOverlays(target);
         await nextFrames(2);
         return measureCaptureSlice(target, sc, source);
@@ -781,7 +1005,8 @@
             if (st.sc && st.sc !== document.scrollingElement && st.sc !== document.documentElement && st.sc !== document.body) {
                 st.sc.scrollTop = st.scScrollTop;
             }
-            window.scrollTo(st.winScrollX, st.winScrollY);
+            window.scrollTo(0, st.winScrollY);
+            resetTableHorizontalScroll(st.target);
         } catch (_) {}
         return { ok: true };
     }

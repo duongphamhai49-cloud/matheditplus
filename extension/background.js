@@ -3,7 +3,7 @@
 const DEFAULT_WS_URL = 'ws://127.0.0.1:5055/ws';
 const KEEPALIVE_ALARM = 'mep_ws_keepalive';
 const EXPECTED_BRIDGE_VERSION = '20261206_v13';
-const EXPECTED_LMS_BRIDGE_VERSION = '20261209_v16';
+const EXPECTED_LMS_BRIDGE_VERSION = '20261228_v17';
 const DEFAULT_DISCORD_WEBHOOK_URL = '';
 
 let wsUrl = DEFAULT_WS_URL;
@@ -342,49 +342,68 @@ async function captureLmsQuestionImage(chromeTabId, questionId) {
         let ctx = null;
         let scaleX = slice.dpr || 1;
         let scaleY = slice.dpr || 1;
+        let curOffsetY = 0;
+        const clippedLeft = slice.destX > 2;
+        const firstDebug = slice.debug || null;
 
         for (let step = 0; step < 6; step++) {
-            const rawDataUrl = await safeCaptureVisibleTab(winId);
-            const rawBlob = await (await fetch(rawDataUrl)).blob();
-            const bmp = await createImageBitmap(rawBlob);
+            let rowCoveredBottomY = slice.coveredBottomY;
 
-            try {
-                if (!canvas) {
-                    scaleX = bmp.width / Math.max(1, slice.viewportWidth);
-                    scaleY = bmp.height / Math.max(1, slice.viewportHeight);
-                    const totalW = Math.max(1, Math.round(slice.targetWidth * scaleX));
-                    const totalH = Math.max(1, Math.min(6500, Math.round(slice.targetHeight * scaleY)));
-                    canvas = new OffscreenCanvas(totalW, totalH);
-                    ctx = canvas.getContext('2d');
-                    ctx.fillStyle = '#ffffff';
-                    ctx.fillRect(0, 0, totalW, totalH);
+            for (let hStep = 0; hStep < 4; hStep++) {
+                const rawDataUrl = await safeCaptureVisibleTab(winId);
+                const rawBlob = await (await fetch(rawDataUrl)).blob();
+                const bmp = await createImageBitmap(rawBlob);
+
+                try {
+                    if (!canvas) {
+                        scaleX = bmp.width / Math.max(1, slice.viewportWidth);
+                        scaleY = bmp.height / Math.max(1, slice.viewportHeight);
+                        const totalW = Math.max(1, Math.round(slice.targetWidth * scaleX));
+                        const totalH = Math.max(1, Math.min(6500, Math.round(slice.targetHeight * scaleY)));
+                        canvas = new OffscreenCanvas(totalW, totalH);
+                        ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, totalW, totalH);
+                    }
+
+                    const { clip, destX, destY } = slice;
+                    const sx = Math.max(0, Math.round(clip.left * scaleX));
+                    const sy = Math.max(0, Math.round(clip.top * scaleY));
+                    const sw = Math.max(0, Math.min(bmp.width - sx, Math.round(clip.width * scaleX)));
+                    const sh = Math.max(0, Math.min(bmp.height - sy, Math.round(clip.height * scaleY)));
+                    const dx = Math.max(0, Math.round(destX * scaleX));
+                    const dy = Math.max(0, Math.round(destY * scaleY));
+
+                    if (sw > 0 && sh > 0 && dy < canvas.height && dx < canvas.width) {
+                        const drawH = Math.min(sh, canvas.height - dy);
+                        const drawW = Math.min(sw, canvas.width - dx);
+                        ctx.drawImage(bmp, sx, sy, drawW, drawH, dx, dy, drawW, drawH);
+                    }
+                } finally {
+                    bmp.close();
                 }
 
-                const { clip, destX, destY } = slice;
-                const sx = Math.max(0, Math.round(clip.left * scaleX));
-                const sy = Math.max(0, Math.round(clip.top * scaleY));
-                const sw = Math.max(0, Math.min(bmp.width - sx, Math.round(clip.width * scaleX)));
-                const sh = Math.max(0, Math.min(bmp.height - sy, Math.round(clip.height * scaleY)));
-                const dx = Math.max(0, Math.round(destX * scaleX));
-                const dy = Math.max(0, Math.round(destY * scaleY));
-
-                if (sw > 0 && sh > 0 && dy < canvas.height) {
-                    const drawH = Math.min(sh, canvas.height - dy);
-                    const drawW = Math.min(sw, canvas.width - dx);
-                    ctx.drawImage(bmp, sx, sy, drawW, drawH, dx, dy, drawW, drawH);
+                rowCoveredBottomY = Math.max(rowCoveredBottomY, slice.coveredBottomY);
+                const coveredRight = typeof slice.coveredRightX === 'number' ? slice.coveredRightX : slice.targetWidth;
+                if (coveredRight >= slice.targetWidth - 2) {
+                    break;
                 }
-            } finally {
-                bmp.close();
+                const nextHSlice = await callMainMethod(chromeTabId, '__MEP_LMS_API', 'scrollCaptureSlice', [curOffsetY, coveredRight]);
+                if (!nextHSlice || (typeof nextHSlice.coveredRightX === 'number' ? nextHSlice.coveredRightX : nextHSlice.targetWidth) <= coveredRight + 2) {
+                    break;
+                }
+                slice = nextHSlice;
             }
 
-            if (slice.coveredBottomY >= slice.targetHeight - 2) {
+            if (rowCoveredBottomY >= slice.targetHeight - 2) {
                 break;
             }
-            const nextSlice = await callMainMethod(chromeTabId, '__MEP_LMS_API', 'scrollCaptureSlice', [slice.coveredBottomY]);
-            if (!nextSlice || nextSlice.coveredBottomY <= slice.coveredBottomY + 2) {
+            const nextVSlice = await callMainMethod(chromeTabId, '__MEP_LMS_API', 'scrollCaptureSlice', [rowCoveredBottomY, 0]);
+            if (!nextVSlice || nextVSlice.coveredBottomY <= rowCoveredBottomY + 2) {
                 break;
             }
-            slice = nextSlice;
+            curOffsetY = rowCoveredBottomY;
+            slice = nextVSlice;
         }
 
         const outBlob = await canvas.convertToBlob({ type: 'image/png' });
@@ -393,7 +412,9 @@ async function captureLmsQuestionImage(chromeTabId, questionId) {
             dataUrl: finalUrl,
             source: slice.source,
             width: canvas.width,
-            height: canvas.height
+            height: canvas.height,
+            clippedLeft,
+            debug: firstDebug
         };
     } finally {
         try {
@@ -496,7 +517,9 @@ async function performLmsCapture(chromeTabId, qid, extTabId = '') {
 
         sendHeartbeat(extTabId, `Chụp câu ${qid}`, qid, 'busy', chromeTabId);
         const cap = await captureLmsQuestionImage(chromeTabId, qid);
-        sendLog('LMS', `Chụp [${cap.source}] (${cap.width}x${cap.height}) -> ${cap.dataUrl.length} chars`, 'OK');
+        const warnClip = cap.clippedLeft ? ' [⚠️ Mép trái vẫn bị che]' : '';
+        const dbg = cap.debug ? ` [${cap.debug.ver} dx=${cap.debug.dx} rL=${cap.debug.rL} bL=${cap.debug.bL} sL=${cap.debug.sL}]` : '';
+        sendLog('LMS', `Chụp [${cap.source}] (${cap.width}x${cap.height}) -> ${cap.dataUrl.length} chars${dbg}${warnClip}`, cap.clippedLeft ? 'WARN' : 'OK');
         setTabState(chromeTabId, 'idle', 'Sẵn sàng');
         return cap;
     });
